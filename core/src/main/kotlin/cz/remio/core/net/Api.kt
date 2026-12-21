@@ -2,6 +2,8 @@ package cz.remio.core.net
 
 import cz.remio.core.sync.Change
 import cz.remio.core.sync.Rec
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -58,8 +60,12 @@ import java.util.concurrent.TimeUnit
     @SerialName("expires_in") val expiresIn: Int = 0, @SerialName("device_id") val deviceId: String? = null,
     @SerialName("server_hlc") val serverHlc: String? = null,
 )
+// also the body of PATCH /me, which refuses a null: an unset field must be left out, although RemioJson writes nulls
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable data class Prefs(
-    @SerialName("all_day_time") val allDayTime: String? = null, @SerialName("notify_assigned") val notifyAssigned: Boolean? = null, val locale: String? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) @SerialName("all_day_time") val allDayTime: String? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) @SerialName("notify_assigned") val notifyAssigned: Boolean? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val locale: String? = null,
 )
 @Serializable data class Me(
     val id: String, @SerialName("display_name") val displayName: String = "", val role: String = "user",
