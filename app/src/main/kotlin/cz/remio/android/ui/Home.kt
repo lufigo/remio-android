@@ -293,7 +293,9 @@ fun ModuleSearchBar(module: Module, name: String, rail: Boolean, onModule: (Modu
         // with the rail the module switcher sits above "new" in the rail, so the chip stays only on the phone
         if (!rail) ModuleChip(module, onModule, more)
         if (rail) Text(stringResource(when (module) { Module.NOTES -> R.string.notes_collections; Module.CALENDAR -> R.string.cal_title; else -> R.string.lists }), Modifier.weight(1f).padding(start = 12.dp), style = MaterialTheme.typography.titleLarge)
-        else Text(stringResource(if (module == Module.CALENDAR) R.string.cal_search_hint else R.string.search_hint), Modifier.weight(1f).padding(start = 12.dp), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+        else Text(stringResource(R.string.search_hint), Modifier.weight(1f).padding(start = 12.dp), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+        // the calendar's rail has no search item of its own
+        if (rail && module == Module.CALENDAR) androidx.compose.material3.IconButton(onSearch) { Ic(ic.search, description = stringResource(R.string.search)) }
         Box(Modifier.padding(horizontal = 8.dp).clickable(onClick = onSettings)) { Avatar(name.ifBlank { "?" }, 32) }
     }
 }

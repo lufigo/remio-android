@@ -66,6 +66,9 @@ import java.util.concurrent.TimeUnit
     @SerialName("device_id") val deviceId: String? = null, val prefs: Prefs? = null,
     val email: String? = null, @SerialName("has_password") val hasPassword: Boolean = false, val oidc: Boolean = true,
 )
+/** Read apart from [Prefs]: a patch of those sends every field, and a null here would clear the server's choice. */
+@Serializable data class MeDefaults(val prefs: DefaultPrefs? = null)
+@Serializable data class DefaultPrefs(@SerialName("default_calendar_id") val defaultCalendarId: String? = null)
 /** A UnifiedPush registration: where to post and the Web Push keys to encrypt for (RFC 8291, D-086). */
 @Serializable data class UnifiedPushToken(val endpoint: String, val p256dh: String, val auth: String)
 
@@ -235,6 +238,7 @@ interface RemioApi {
     @POST("me/app-passwords") suspend fun createAppPassword(@Body b: AppPasswordName): NewAppPassword
     @DELETE("me/app-passwords/{id}") suspend fun revokeAppPassword(@Path("id") id: String)
     @GET("me") suspend fun me(): Me
+    @GET("me") suspend fun meDefaults(): MeDefaults
     @PUT("me/devices/{id}/push-token") suspend fun pushToken(@Path("id") deviceId: String, @Body b: PushToken)
     @GET("me/push/vapid") suspend fun vapid(): VapidKey
     @retrofit2.http.PATCH("me") suspend fun patchPrefs(@Body p: Prefs): Me
