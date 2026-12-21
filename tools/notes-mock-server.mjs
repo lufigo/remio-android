@@ -1,6 +1,6 @@
 // tools/mock-server.mjs plus the notes endpoints for emulator tests of the editor: GET /api/v1/notes/tree, a real Hocuspocus 4 WebSocket on /api/v1/notes/ws
 // (seeded from yrs-bridge/tests/vector1.json) and GET /__edit?text=... which inserts text into the second block as another client would.
-// From the repo root: docker run -d --name remio-mock -p 127.0.0.1:8099:8099 -v "$PWD":/app -w /app/server node:22-alpine sh -c 'node --input-type=module < /app/remio-android/tools/notes-mock-server.mjs'
+// From a checkout of lufigo/remio with this repo next to it (../remio-android), in the remio root: docker run -d --name remio-mock -p 127.0.0.1:8099:8099 -v "$PWD":/app -v "$PWD/../remio-android":/app/remio-android -w /app/server node:22-alpine sh -c 'node --input-type=module < /app/remio-android/tools/notes-mock-server.mjs'
 // then adb reverse tcp:8099 tcp:8099. Like the mock it needs the temporary debug hooks (cleartext, a session without PocketID) that are not in the repo.
 import http from "node:http";
 import { Hocuspocus } from "@hocuspocus/server";
@@ -32,7 +32,7 @@ captured.on("request", (req, res) => {
   }
   orig(req, res);
 });
-const seed = Buffer.from(JSON.parse(readFileSync("/app/yrs-bridge/tests/vector1.json", "utf8")).update, "hex");
+const seed = Buffer.from(JSON.parse(readFileSync("/app/remio-core/yrs-bridge/tests/vector1.json", "utf8")).update, "hex");
 const hp = new Hocuspocus({ quiet: true, async onLoadDocument({ document }) { Y.applyUpdate(document, seed); } });
 const wss = new WebSocketServer({ noServer: true });
 captured.on("upgrade", (req, socket, head) => wss.handleUpgrade(req, socket, head, (ws) => {

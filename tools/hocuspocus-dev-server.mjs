@@ -1,12 +1,12 @@
 // Stand-alone Hocuspocus server (same libraries and hooks style as server/src/modules/notes/ws.ts) for checking the Android
 // client against the real protocol implementation. No auth. Seeded with yrs-bridge/tests/vector1.json.
-// From the repo root: docker run --rm -i -p 127.0.0.1:1234:1234 -v "$PWD":/app -w /app/server node:22-alpine node --input-type=module < remio-android/tools/hocuspocus-dev-server.mjs
+// From a checkout of lufigo/remio with this repo next to it (../remio-android), in the remio root: docker run --rm -i -p 127.0.0.1:1234:1234 -v "$PWD":/app -v "$PWD/../remio-android":/app/remio-android -w /app/server node:22-alpine node --input-type=module < remio-android/tools/hocuspocus-dev-server.mjs
 import { Hocuspocus } from "@hocuspocus/server";
 import { WebSocketServer } from "ws";
 import * as Y from "yjs";
 import { readFileSync } from "node:fs";
 
-const seed = Buffer.from(JSON.parse(readFileSync("/app/yrs-bridge/tests/vector1.json", "utf8")).update, "hex");
+const seed = Buffer.from(JSON.parse(readFileSync("/app/remio-core/yrs-bridge/tests/vector1.json", "utf8")).update, "hex");
 const hp = new Hocuspocus({
   quiet: true,
   async onLoadDocument({ document }) { Y.applyUpdate(document, seed); },

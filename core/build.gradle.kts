@@ -44,7 +44,7 @@ class RustCrate(val hostLib: TaskProvider<Exec>, val androidLibs: TaskProvider<E
     val jniLibs: Provider<Directory>, val hostLibDir: Provider<Directory>)
 
 fun rustCrate(name: String, dirName: String, lib: String, features: List<String>, bindgenFeatures: List<String>): RustCrate {
-    val crateDir = rootProject.file("../$dirName")
+    val crateDir = rootProject.file("remio-core/$dirName")
     val cargoTarget = layout.buildDirectory.dir("$name/target")
     val jniOut = layout.buildDirectory.dir("$name/jniLibs")
     fun Exec.cargo(vararg args: String) {
@@ -109,8 +109,8 @@ tasks.configureEach {
 tasks.withType<Test>().configureEach {
     rustCrates.forEach { dependsOn(it.hostLib) }
     systemProperty("jna.library.path", rustCrates.joinToString(File.pathSeparator) { it.hostLibDir.get().asFile.absolutePath })
-    systemProperty("calcore.vectors", rootProject.file("../cal-core/tests/vectors").absolutePath) // shared with the web and Apple
-    systemProperty("sync.vectors", rootProject.file("../vectors/sync.json").absolutePath) // shared with the server and Apple
+    systemProperty("calcore.vectors", rootProject.file("remio-core/cal-core/tests/vectors").absolutePath) // shared with the web and Apple
+    systemProperty("sync.vectors", rootProject.file("remio-core/vectors/sync.json").absolutePath) // shared with the server and Apple
 }
 
 room3 { schemaDirectory("$projectDir/schemas") }

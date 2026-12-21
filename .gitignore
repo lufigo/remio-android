@@ -8,3 +8,6 @@ keystore.properties
 *.iml
 captures/
 dist/
+# Firebase config, written by the release workflow from a secret, never committed
+app/google-services.json
+.DS_Store
