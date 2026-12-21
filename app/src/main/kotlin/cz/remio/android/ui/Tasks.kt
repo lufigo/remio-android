@@ -59,6 +59,7 @@ import cz.remio.android.MainViewModel
 import cz.remio.android.MemberUi
 import cz.remio.android.R
 import cz.remio.android.smartOf
+import cz.remio.core.model.searchMarks
 import cz.remio.core.model.Smart
 import cz.remio.core.model.Task
 import cz.remio.core.model.inSmart
@@ -278,14 +279,10 @@ fun TaskRow(
     }
 }
 
-/** The part of [text] that matches [query] (ignoring case) gets the container colour, like the search results of the design. */
+/** The words of [text] that the search matched get the container colour. */
 fun highlighted(text: String, query: String?, bg: Color, fg: Color): AnnotatedString = buildAnnotatedString {
-    val q = query?.trim().orEmpty()
-    val at = if (q.isEmpty()) -1 else text.indexOf(q, ignoreCase = true)
-    if (at < 0) { append(text); return@buildAnnotatedString }
-    append(text.substring(0, at))
-    withStyle(SpanStyle(background = bg, color = fg)) { append(text.substring(at, at + q.length)) }
-    append(text.substring(at + q.length))
+    append(text)
+    for (r in searchMarks(text, query.orEmpty())) addStyle(SpanStyle(background = bg, color = fg), r.first, r.last + 1)
 }
 
 private fun doneLabel(ctx: android.content.Context, completedAt: String): String? = runCatching {

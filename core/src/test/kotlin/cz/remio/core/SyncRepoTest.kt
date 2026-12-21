@@ -76,6 +76,7 @@ class FakeApi : RemioApi {
     override suspend fun token(b: TokenRequest) = TokenResponse("a", "r")
     override suspend fun logout() {}
     override suspend fun me() = Me("u1")
+    override suspend fun meDefaults() = error("unused")
     override suspend fun appPasswords() = cz.remio.core.net.AppPasswords(true, "u1", "https://x/dav/")
     override suspend fun createAppPassword(b: cz.remio.core.net.AppPasswordName) = cz.remio.core.net.NewAppPassword("1", b.name, "p", "u1", "https://x/dav/")
     override suspend fun revokeAppPassword(id: String) {}

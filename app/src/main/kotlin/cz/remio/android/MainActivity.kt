@@ -30,4 +30,13 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
+
+    /** Ctrl+K opens the global search from anywhere (D-111), whatever has the focus. */
+    override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
+        if (event.keyCode == android.view.KeyEvent.KEYCODE_K && event.isCtrlPressed && !event.isAltPressed && !event.isShiftPressed) {
+            if (event.action == android.view.KeyEvent.ACTION_DOWN && event.repeatCount == 0) cz.remio.android.ui.SearchShortcut.presses.tryEmit(Unit)
+            return true
+        }
+        return super.dispatchKeyEvent(event)
+    }
 }

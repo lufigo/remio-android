@@ -146,9 +146,8 @@
     <string name="task_hint_smart">Add a task, e.g. tomorrow at 9 call mum #family</string>
     <string name="select_task">Select a task</string>
     <string name="search">Search</string>
-    <string name="search_hint">Search tasks, notes and tags</string>
+    <string name="search_hint">Search tasks, notes and events…</string>
     <string name="scope_open">Open</string>
-    <string name="no_results">No tasks found</string>
     <string name="settings">Settings</string>
     <string name="lists">Lists</string>
     <string name="account">Account</string>
@@ -211,7 +210,6 @@
     <plurals name="every_n_weeks"><item quantity="one">Every %d week</item><item quantity="other">Every %d weeks</item></plurals>
     <plurals name="every_n_months"><item quantity="one">Every %d month</item><item quantity="other">Every %d months</item></plurals>
     <plurals name="every_n_years"><item quantity="one">Every %d year</item><item quantity="other">Every %d years</item></plurals>
-    <string name="search_tasks">Search tasks</string>
     <string name="quick_hint">e.g. call the dentist tomorrow at 9 #health !!</string>
     <string name="recognized">Recognized</string>
     <string name="add">Add</string>
@@ -247,10 +245,6 @@
     <string name="theme_dark">Dark</string>
     <string name="language">Language</string>
     <string name="clear">Clear</string>
-    <string name="not_done">Open</string>
-    <string name="tag_filter">#tag</string>
-    <string name="not_done_count">Open · %1$d</string>
-    <string name="done_count">Completed · %1$d</string>
     <string name="search_archive">Search the older archive too</string>
     <string name="archive_note_short">Completed tasks older than 90 days live only on the server and are fetched on request.</string>
     <string name="login_note">Your server address comes from whoever runs the instance. The connection is always encrypted (HTTPS), an address without https:// is refused.</string>
@@ -315,7 +309,6 @@
     <string name="notes_insert_file">File</string>
     <string name="notes_insert_link">Link to a note</string>
     <string name="notes_insert_mention">Mention</string>
-    <string name="notes_search">Search</string>
     <string name="notes_links">Links</string>
     <string name="notes_backlinks">Linked from</string>
     <string name="notes_err_toolarge">The file is too large (25 MB at most)</string>
@@ -378,7 +371,6 @@
     <string name="notes_style">Colour and icon</string>
     <string name="notes_style_none">No colour</string>
     <string name="search_notes_group">Notes</string>
-    <string name="search_notes_empty">No notes found</string>
     <string name="notes_collections">Collections</string>
     <string name="notes_my_collections">My collections</string>
     <string name="notes_shared_empty">Nothing shared with you yet</string>
@@ -455,7 +447,6 @@
     <string name="push_distributor">Distributor</string>
     <!-- calendar module (D-089) -->
     <string name="cal_title">Calendar</string>
-    <string name="cal_search_hint">Search the calendar</string>
     <string name="cal_agenda">Agenda</string>
     <string name="cal_day">Day</string>
     <string name="cal_month">Month</string>
@@ -857,4 +848,19 @@
     <string name="bk_no_suggestions">No common time in the week ahead. Try another duration or turn off Working hours only.</string>
     <string name="bk_unknown_hint">Not sharing free time: %1$s. The suggestions leave them out.</string>
     <string name="bk_find_err">Busy times could not be loaded.</string>
+    <string name="search_tasks_group">Tasks</string>
+    <string name="search_events_group">Events</string>
+    <string name="search_recent">Recent searches</string>
+    <string name="search_forget">Remove from recent: %1$s</string>
+    <string name="search_clear">Clear search</string>
+    <string name="search_scope_all">Everywhere</string>
+    <string name="search_scope_list">In this list</string>
+    <string name="search_scope_collection">In this collection</string>
+    <string name="search_scope_calendar">Calendar</string>
+    <string name="search_nothing">Nothing found</string>
+    <string name="search_everywhere">Search everywhere</string>
+    <string name="search_new_task">Create task “%1$s”</string>
+    <string name="search_new_event">Create event “%1$s”</string>
+    <string name="search_new_note">Create note “%1$s”</string>
+    <string name="notes_search">Search</string>
 </resources>

@@ -69,11 +69,25 @@ private fun MainNav(vm: MainViewModel) {
     val dests = stack.split("|")
     val layout = layoutFor(androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp)
     val cvm: cz.remio.android.CalendarViewModel = hiltViewModel()
-    fun go(d: String) { stack = Nav.open(stack, d, layout) }
+    // the global search lies over everything (D-111): where it was opened from, and whether its scope starts there
+    var search by rememberSaveable { mutableStateOf<String?>(null) }
+    var searchHere by rememberSaveable { mutableStateOf(false) }
+    var openCollection by remember { mutableStateOf<String?>(null) }
+    fun place(): String {
+        val top = stack.split("|").last()
+        val calendar = if (layout == Layout.COMPACT) kindOf(top) == "calendar" || kindOf(top) == "event" else Nav.calTop(stack) != null
+        if (calendar) return "calendar:"
+        if (stack.split("|").any { kindOf(it) == "notes" } && kindOf(top) == "notes") return openCollection?.let { "notes:$it" }.orEmpty()
+        val view = if (kindOf(top) == "list" || kindOf(top) == "task") stack.split("|").lastOrNull { kindOf(it) == "list" } else null
+        return view.orEmpty()
+    }
+    fun openSearch(here: Boolean) { searchHere = here; search = place() }
+    fun go(d: String) { if (kindOf(d) == "search") openSearch(here = true) else stack = Nav.open(stack, d, layout) }
     /** Switching modules starts that module afresh (tasks are the root). */
     fun module(m: Module) { stack = when (m) { Module.TASKS -> "home"; Module.NOTES -> "home|notes:"; Module.CALENDAR -> "home|calendar:" } }
     fun back() { stack = Nav.back(stack) }
-    fun top(i: Int) { stack = if (i == 0) "home" else "home|${TOP[i]}" }
+    fun top(i: Int) { if (TOP[i] == "search") openSearch(here = false) else stack = if (i == 0) "home" else "home|${TOP[i]}" }
+    LaunchedEffect(layout) { SearchShortcut.presses.collect { if (search != null) search = null else openSearch(here = false) } }
     BackHandler(dests.size > 1 && layout != Layout.COMPACT) { back() }
     val backProgress = remember { androidx.compose.animation.core.Animatable(0f) }
     var peek by remember { mutableStateOf(false) }
@@ -151,7 +165,7 @@ private fun MainNav(vm: MainViewModel) {
         Row(Modifier.fillMaxSize().padding(pad)) {
             if (layout != Layout.COMPACT) {
                 val panes = Nav.panes(stack)
-                val sel = when (panes.overlay) { "search" -> 2; "settings" -> 3; else -> if (panes.view == "smart:today") 1 else 0 }
+                val sel = when (panes.overlay) { "settings" -> 3; else -> if (panes.view == "smart:today") 1 else 0 }
                 // the destinations sit in the middle of the whole rail: the space under them also counts the header's height
                 var railHeader by remember { mutableStateOf(0) }
                 androidx.compose.material3.NavigationRail(
@@ -192,12 +206,12 @@ private fun MainNav(vm: MainViewModel) {
                     } else if (inNotes) {
                         // the tabs of the notes live here (one menu): collections, search, trash, properties, then the app settings
                         val tabs = listOf(Triple("tree", ic.folder, R.string.notes_collections), Triple("search", ic.search, R.string.search), Triple("trash", ic.trash, R.string.trash), Triple("props", ic.tag, R.string.notes_prop_settings))
-                        for ((name, icon, label) in tabs) NavigationRailItem(notesPage == name, { drawer = false; notesGo = notesGo.first + 1 to name }, icon = { Ic(icon) }, label = { Text(stringResource(label), maxLines = 1) })
+                        for ((name, icon, label) in tabs) NavigationRailItem(notesPage == name, { drawer = false; if (name == "search") openSearch(here = false) else notesGo = notesGo.first + 1 to name }, icon = { Ic(icon) }, label = { Text(stringResource(label), maxLines = 1) })
                         NavigationRailItem(false, { drawer = false; stack = "home|settings" }, icon = { Ic(icons[3]) }, label = { Text(stringResource(labels[3])) })
                     } else listOf(0, 1, 2, 3).forEach { i ->
                         NavigationRailItem(if (drawerOpen) i == 0 else sel == i, {
                             if (i == 0 && layout != Layout.LARGE) drawer = !drawer
-                            else { drawer = false; stack = if (i == 0) "home" else if (i == 1) "home|smart:today" else "home|${TOP[i]}" }
+                            else { drawer = false; if (i == 0) stack = "home" else top(i) }
                         }, icon = { Ic(icons[i]) }, label = { Text(stringResource(labels[i])) })
                     }
                     } }
@@ -213,11 +227,10 @@ private fun MainNav(vm: MainViewModel) {
                         // opaque, so the screen below does not shine through while two screens overlap
                         Box(Modifier.fillMaxSize().background(bg.background)) { when (kind) {
                             "home" -> HomeScreen(vm, onOpen = ::go)
-                            "search" -> SearchScreen(vm, onBack = { stack = "home" }, onOpen = ::go, onOpenNote = { go("notes:$it") })
                             "settings" -> SettingsScreen(vm, onOpen = ::go)
                             "trash" -> TrashScreen(vm, onBack = ::back)
                             "account" -> AccountScreen(vm, cvm, onBack = ::back)
-                            "notes" -> NotesScreen(vm, arg, onBack = ::back, onOpenTask = { go("task:$it") }, onSettings = { go("settings:") }, onCalendar = { module(Module.CALENDAR) })
+                            "notes" -> NotesScreen(vm, arg, onBack = ::back, onOpenTask = { go("task:$it") }, onSettings = { go("settings:") }, onCalendar = { module(Module.CALENDAR) }, onSearch = ::openSearch, onCollection = { openCollection = it })
                             "calendar" -> CalendarScreen(vm, onOpen = ::go, onModule = ::module, onSearch = { go("search:") }, onSettings = { go("settings:") }, notify = notify)
                             "event" -> EventDetailScreen(arg, onBack = ::back, onOpen = ::go, notify = notify)
                             "eventedit", "eventnew" -> EventEditScreen(kind == "eventnew", arg, onDone = ::back)
@@ -255,11 +268,11 @@ private fun MainNav(vm: MainViewModel) {
                     val calTop = Nav.calTop(stack)
                     if (calTop != null) CalendarWide(vm, calTop, ::go, ::back, ::module, { go("search:") }, { stack = "home|settings" }, notify)
                     else when (panes.overlay?.let(::kindOf)) {
-                        "search" -> SearchScreen(vm, onBack = { stack = "home" }, onOpen = { t -> stack = "home|smart:today|$t" }, onOpenNote = { go("notes:$it") })
                         "settings" -> SettingsScreen(vm, onOpen = ::go)
                         "trash" -> TrashScreen(vm, onBack = ::back)
                         "account" -> AccountScreen(vm, cvm, onBack = ::back)
-                        "notes" -> NotesScreen(vm, panes.overlay!!.substringAfter(":"), onBack = ::back, onOpenTask = { go("task:$it") }, newNote = newNote, go = notesGo, bar = false, onPage = { notesPage = it })
+                        // keyed: a note picked in the search opens even when the notes are already on screen
+                        "notes" -> androidx.compose.runtime.key(panes.overlay) { NotesScreen(vm, panes.overlay!!.substringAfter(":"), onBack = ::back, onOpenTask = { go("task:$it") }, newNote = newNote, go = notesGo, bar = false, onPage = { notesPage = it }, onSearch = ::openSearch, onCollection = { openCollection = it }) }
                         "tags" -> TagsScreen(vm, onBack = ::back, notify = notify)
                         "share" -> ShareScreen(vm, panes.overlay!!.substringAfter(":"), onBack = ::back)
                         "reminders" -> RemindersScreen(vm, panes.overlay!!.substringAfter(":") == "onboarding") { ui.edit().putBoolean("onboarded", true).apply(); back() }
@@ -270,6 +283,17 @@ private fun MainNav(vm: MainViewModel) {
             }
         }
     }
+    }
+    search?.let { from ->
+        GlobalSearch(
+            vm, from, searchHere,
+            SearchTargets(
+                task = { listId, id -> stack = "home|list:$listId|task:$id" },
+                event = { date, id -> cvm.day.value = date; cvm.tab.value = cz.remio.android.CalTab.DAY; stack = "home|calendar:|event:$id@" },
+                note = { stack = "home|notes:$it" },
+            ),
+            onClose = { search = null },
+        )
     }
     SeriesSheet(cvm) // the series question of the calendar, wherever it was asked from
     val data by vm.data.collectAsStateWithLifecycle()

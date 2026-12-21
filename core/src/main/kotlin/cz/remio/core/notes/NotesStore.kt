@@ -31,7 +31,6 @@ class NotesStore(val api: NotesApi, val cache: NotesCache? = null) {
     /** True while the shown tree comes from the device because the last reload could not reach the server. */
     val offline: StateFlow<Boolean> = _offline
 
-    private val fresh = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
     /** True once for a note this session just made: it should get the defaults of its properties. */
     fun takeFresh(id: String) = fresh.remove(id)
 
@@ -134,5 +133,9 @@ class NotesStore(val api: NotesApi, val cache: NotesCache? = null) {
     suspend fun deleteCollection(c: NColl) = write({ t -> t.copy(collections = t.collections.filter { it.id != c.id }, nodes = t.nodes.filter { it.collectionId != c.id }) }) { api.deleteCollection(c.id) }
     suspend fun restoreNode(id: String) = write { api.restoreNode(id) }
     suspend fun restoreCollection(id: String) = write { api.restoreCollection(id) }
-}
 
+    private companion object {
+        /** Notes made in this run, by any store: their first open fills in the property defaults (the search creates them too). */
+        val fresh: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
+    }
+}

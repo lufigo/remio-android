@@ -146,9 +146,8 @@
     <string name="task_hint_smart">Přidat úkol, třeba zítra v 9 zavolat mámě #rodina</string>
     <string name="select_task">Vyber úkol</string>
     <string name="search">Hledat</string>
-    <string name="search_hint">Hledat úkoly, poznámky a značky</string>
+    <string name="search_hint">Hledat v úkolech, poznámkách a událostech…</string>
     <string name="scope_open">Otevřené</string>
-    <string name="no_results">Žádný úkol nenalezen</string>
     <string name="settings">Nastavení</string>
     <string name="lists">Seznamy</string>
     <string name="account">Účet</string>
@@ -211,7 +210,6 @@
     <plurals name="every_n_weeks"><item quantity="one">Každý %d. týden</item><item quantity="few">Každé %d týdny</item><item quantity="many">Každých %d týdnů</item><item quantity="other">Každých %d týdnů</item></plurals>
     <plurals name="every_n_months"><item quantity="one">Každý %d. měsíc</item><item quantity="few">Každé %d měsíce</item><item quantity="many">Každých %d měsíců</item><item quantity="other">Každých %d měsíců</item></plurals>
     <plurals name="every_n_years"><item quantity="one">Každý %d. rok</item><item quantity="few">Každé %d roky</item><item quantity="many">Každých %d let</item><item quantity="other">Každých %d let</item></plurals>
-    <string name="search_tasks">Hledat úkoly</string>
     <string name="quick_hint">např. zavolat zubaři zítra v 9 #zdraví !!</string>
     <string name="recognized">Rozpoznáno</string>
     <string name="add">Přidat</string>
@@ -247,10 +245,6 @@
     <string name="theme_dark">Tmavý</string>
     <string name="language">Jazyk</string>
     <string name="clear">Smazat</string>
-    <string name="not_done">Nevyřízené</string>
-    <string name="tag_filter">#značka</string>
-    <string name="not_done_count">Nevyřízené · %1$d</string>
-    <string name="done_count">Vyřízené · %1$d</string>
     <string name="search_archive">Hledat i ve starším archivu</string>
     <string name="archive_note_short">Vyřízené starší než 90 dní jsou jen na serveru a stahují se na vyžádání.</string>
     <string name="login_note">Adresu ti dá správce instance. Spojení je vždy šifrované (HTTPS), adresa bez https:// se odmítne.</string>
@@ -315,7 +309,6 @@
     <string name="notes_insert_file">Soubor</string>
     <string name="notes_insert_link">Odkaz na poznámku</string>
     <string name="notes_insert_mention">Zmínka</string>
-    <string name="notes_search">Hledat</string>
     <string name="notes_links">Odkazy</string>
     <string name="notes_backlinks">Odkazuje sem</string>
     <string name="notes_err_toolarge">Soubor je příliš velký (nejvýš 25 MB)</string>
@@ -378,7 +371,6 @@
     <string name="notes_style">Barva a ikona</string>
     <string name="notes_style_none">Bez barvy</string>
     <string name="search_notes_group">Poznámky</string>
-    <string name="search_notes_empty">Žádné poznámky</string>
     <string name="notes_collections">Kolekce</string>
     <string name="notes_my_collections">Moje kolekce</string>
     <string name="notes_shared_empty">Zatím nic nesdíleno</string>
@@ -455,7 +447,6 @@
     <string name="push_distributor">Distributor</string>
     <!-- calendar module (D-089) -->
     <string name="cal_title">Kalendář</string>
-    <string name="cal_search_hint">Hledat v kalendáři</string>
     <string name="cal_agenda">Agenda</string>
     <string name="cal_day">Den</string>
     <string name="cal_month">Měsíc</string>
@@ -857,4 +848,19 @@
     <string name="bk_no_suggestions">V příštím týdnu se nikdo nesejde. Zkus jinou délku nebo vypni Jen pracovní doba.</string>
     <string name="bk_unknown_hint">Volný čas nesdílí: %1$s. Návrhy s nimi nepočítají.</string>
     <string name="bk_find_err">Obsazenost se nepodařilo načíst.</string>
+    <string name="search_tasks_group">Úkoly</string>
+    <string name="search_events_group">Události</string>
+    <string name="search_recent">Nedávná hledání</string>
+    <string name="search_forget">Odebrat z nedávných: %1$s</string>
+    <string name="search_clear">Vymazat hledání</string>
+    <string name="search_scope_all">Všude</string>
+    <string name="search_scope_list">V tomto seznamu</string>
+    <string name="search_scope_collection">V této kolekci</string>
+    <string name="search_scope_calendar">Kalendář</string>
+    <string name="search_nothing">Nic nenalezeno</string>
+    <string name="search_everywhere">Hledat všude</string>
+    <string name="search_new_task">Vytvořit úkol „%1$s“</string>
+    <string name="search_new_event">Vytvořit událost „%1$s“</string>
+    <string name="search_new_note">Vytvořit poznámku „%1$s“</string>
+    <string name="notes_search">Hledat</string>
 </resources>

@@ -73,7 +73,6 @@ private sealed interface Page {
     data class History(val id: String) : Page
     data class Comments(val id: String) : Page
     data class Share(val collection: Boolean, val id: String) : Page
-    data object Search : Page
     data object PropSettings : Page
 }
 
@@ -100,7 +99,7 @@ private fun rows(t: NoteTree, expanded: Set<String>, alwaysShared: Boolean): Lis
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun NotesScreen(vm: MainViewModel, initial: String = "", onBack: () -> Unit, onOpenTask: (String) -> Unit = {}, newNote: Int = 0, go: Pair<Int, String> = 0 to "", bar: Boolean = true, onPage: (String) -> Unit = {}, onSettings: () -> Unit = {}, onCalendar: () -> Unit = {}) {
+fun NotesScreen(vm: MainViewModel, initial: String = "", onBack: () -> Unit, onOpenTask: (String) -> Unit = {}, newNote: Int = 0, go: Pair<Int, String> = 0 to "", bar: Boolean = true, onPage: (String) -> Unit = {}, onSettings: () -> Unit = {}, onCalendar: () -> Unit = {}, onSearch: (Boolean) -> Unit = {}, onCollection: (String?) -> Unit = {}) {
     val auth = vm.auth.collectAsState().value as? Auth.LoggedIn ?: return
     val store = remember(auth.conn) { NotesStore(NotesApi(auth.conn), vm.notesCache) }
     val scope = rememberCoroutineScope()
@@ -132,9 +131,13 @@ fun NotesScreen(vm: MainViewModel, initial: String = "", onBack: () -> Unit, onO
     LaunchedEffect(go) {
         if (go.first == seenGo) return@LaunchedEffect
         seenGo = go.first
-        stack = listOf(when (go.second) { "search" -> Page.Search; "trash" -> Page.Trash; "props" -> Page.PropSettings; else -> Page.Tree })
+        stack = listOf(when (go.second) { "trash" -> Page.Trash; "props" -> Page.PropSettings; else -> Page.Tree })
     }
-    val pageName = when (page) { Page.Search -> "search"; Page.Trash -> "trash"; Page.PropSettings -> "props"; Page.Tree, is Page.Note -> "tree"; else -> "" }
+    // the search offers the collection of the open note as its narrower scope
+    val openNote = when (val p = page) { is Page.Note -> p.id; is Page.History -> p.id; is Page.Comments -> p.id; else -> null }
+    val openCollection = openNote?.let { tree?.node(it)?.collectionId }
+    LaunchedEffect(openCollection) { onCollection(openCollection) }
+    val pageName = when (page) { Page.Trash -> "trash"; Page.PropSettings -> "props"; Page.Tree, is Page.Note -> "tree"; else -> "" }
     LaunchedEffect(pageName) { onPage(pageName) }
     LaunchedEffect(store) { runLiveSync(auth.conn, type = "notes") { store.refresh() } }
     val errText = error?.let { stringResource(errRes(it)) }
@@ -168,13 +171,12 @@ fun NotesScreen(vm: MainViewModel, initial: String = "", onBack: () -> Unit, onO
         is Page.History -> stringResource(R.string.notes_history)
         is Page.Comments -> stringResource(R.string.notes_comments)
         is Page.Share -> stringResource(R.string.notes_share)
-        Page.Search -> stringResource(R.string.notes_search)
         Page.PropSettings -> stringResource(R.string.notes_prop_settings)
     }
     Scaffold(
         snackbarHost = { SnackbarHost(snack) },
         topBar = {
-            if (page != Page.Search && !(bar && page == Page.Tree)) TopAppBar(
+            if (!(bar && page == Page.Tree)) TopAppBar(
                 title = { if (page == Page.Tree) Text(stringResource(R.string.notes_collections)) else Text(title.ifEmpty { stringResource(R.string.notes_untitled) }, maxLines = 1) },
                 navigationIcon = { if (page != Page.Tree) IconButton({ if (stack.size == 1) onBack() else pop() }) { Ic(ic.back, description = stringResource(R.string.back)) } },
                 actions = {
@@ -194,9 +196,10 @@ fun NotesScreen(vm: MainViewModel, initial: String = "", onBack: () -> Unit, onO
             }
         },
         bottomBar = {
-            val tabs = listOf(Page.Tree to (ic.folder to R.string.notes_title), Page.Search to (ic.search to R.string.search), Page.Trash to (ic.trash to R.string.trash), Page.PropSettings to (ic.tag to R.string.notes_prop_settings))
+            // "Search" is not a page: it opens the global search over the notes
+            val tabs = listOf(Page.Tree to (ic.folder to R.string.notes_title), null to (ic.search to R.string.search), Page.Trash to (ic.trash to R.string.trash), Page.PropSettings to (ic.tag to R.string.notes_prop_settings))
             if (bar && stack.size == 1 && tabs.any { it.first == page }) androidx.compose.material3.NavigationBar {
-                for ((p, v) in tabs) NavigationBarItem(page == p, { stack = listOf(p) }, icon = { Ic(v.first) }, label = { Text(stringResource(v.second), maxLines = 1) })
+                for ((p, v) in tabs) NavigationBarItem(page == p, { if (p == null) onSearch(false) else stack = listOf(p) }, icon = { Ic(v.first) }, label = { Text(stringResource(v.second), maxLines = 1) })
             }
         },
     ) { pad ->
@@ -206,7 +209,7 @@ fun NotesScreen(vm: MainViewModel, initial: String = "", onBack: () -> Unit, onO
             if (t != null) Column {
               if (offline) Text(stringResource(R.string.notes_tree_offline), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
               Box(Modifier.weight(1f)) { TreePage(t, store, open, ::toggle, { if (bar) push(Page.Note(it)) else stack = listOf(Page.Tree, Page.Note(it)) }, ::trashed, { id -> expanded = expanded + id }, { coll, id -> push(Page.Share(coll, id)) }, { importInto = it; pickImport.launch("*/*") }, { c -> exportOf { store.api.exportCollection(c.id) to c.name } },
-                top = if (bar) ({ ModuleSearchBar(Module.NOTES, auth.name, rail = false, onModule = { if (it == Module.TASKS) onBack() else onCalendar() }, onSearch = { stack = listOf(Page.Search) }, onSettings = onSettings) }) else null,
+                top = if (bar) ({ ModuleSearchBar(Module.NOTES, auth.name, rail = false, onModule = { if (it == Module.TASKS) onBack() else onCalendar() }, onSearch = { onSearch(true) }, onSettings = onSettings) }) else null,
                 onNewCollection = { name -> scope.launch { store.createCollection(name)?.let { expanded = expanded + it } } },
             ) }
             }
@@ -227,7 +230,6 @@ fun NotesScreen(vm: MainViewModel, initial: String = "", onBack: () -> Unit, onO
                 Page.Trash -> TrashPage(store)
                 is Page.History -> HistoryPage(store.api, p.id, canEdit = t?.roleOf(p.id)?.let { it != "viewer" } == true, failed = { store.report(it) })
                 is Page.Share -> SharePage(store.api, auth.api, auth.serverUrl, p.collection, p.id, auth.userId, canManage = if (p.collection) t?.collection(p.id)?.isOwner == true else t?.roleOf(p.id)?.let { it != "viewer" } == true, failed = { store.report(it) })
-                Page.Search -> SearchScreen(vm, onBack = { stack = listOf(Page.Tree) }, onOpen = { onOpenTask(it.substringAfter(":")) }, onOpenNote = { push(Page.Note(it)) }, inNotes = true)
                 Page.PropSettings -> PropSettingsPage(store.api) { store.report(it) }
                 is Page.Comments -> CommentsPage(store.api, p.id, auth.userId, canResolve = t?.roleOf(p.id)?.let { it != "viewer" } == true, failed = { store.report(it) })
             }
