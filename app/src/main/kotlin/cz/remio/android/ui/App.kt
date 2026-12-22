@@ -176,15 +176,20 @@ private fun MainNav(vm: MainViewModel) {
                             var modules by remember { mutableStateOf(false) }
                             val inNotes = panes.overlay?.let(::kindOf) == "notes"
                             val mod = if (Nav.calTop(stack) != null) Module.CALENDAR else if (inNotes) Module.NOTES else Module.TASKS
-                            Box {
+                            // the calendar shows the switcher's pill above its views
+                            if (mod != Module.CALENDAR) Box {
                                 Column(Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(16.dp)).clickable { modules = true }.padding(4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                                     ModuleBadge(mod, 40.dp); Ic(ic.chevronDown, size = 14.dp, tint = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
-                                androidx.compose.material3.DropdownMenu(modules, { modules = false }) {
+                                ModuleMenu(modules, { modules = false }) {
                                     ModuleItems(mod) { modules = false; drawer = false; if (it != mod) module(it) }
                                 }
                             }
-                            androidx.compose.material3.FloatingActionButton({ drawer = false; when (mod) { Module.CALENDAR -> go("eventnew:"); Module.NOTES -> newNote++; else -> newTask = true } }, containerColor = mod.color, contentColor = androidx.compose.ui.graphics.Color.White) {
+                            androidx.compose.material3.FloatingActionButton(
+                                { drawer = false; when (mod) { Module.CALENDAR -> go("eventnew:"); Module.NOTES -> newNote++; else -> newTask = true } },
+                                containerColor = if (mod == Module.CALENDAR) androidx.compose.material3.MaterialTheme.colorScheme.primaryContainer else mod.color,
+                                contentColor = if (mod == Module.CALENDAR) androidx.compose.material3.MaterialTheme.colorScheme.onPrimaryContainer else androidx.compose.ui.graphics.Color.White,
+                            ) {
                                 Ic(ic.plus, description = stringResource(when (mod) { Module.CALENDAR -> R.string.cal_new_event; Module.NOTES -> R.string.notes_new_note; else -> R.string.new_task }))
                             }
                         }
@@ -197,12 +202,10 @@ private fun MainNav(vm: MainViewModel) {
                     Box(Modifier.weight(1f), contentAlignment = railCenter) { Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     val inNotes = panes.overlay?.let(::kindOf) == "notes"
                     if (Nav.calTop(stack) != null) {
-                        // the calendar's views live here on wide layouts, the Calendars panel slides out over them (D-099)
-                        val tab by cvm.tab.collectAsStateWithLifecycle()
-                        val items = listOf(Triple(cz.remio.android.CalTab.AGENDA, R.drawable.ic_list_details, R.string.cal_agenda), Triple(cz.remio.android.CalTab.DAY, ic.clock, R.string.cal_day), Triple(cz.remio.android.CalTab.MONTH, R.drawable.ic_calendar_month, R.string.cal_month))
-                        for ((t, icon, label) in items) NavigationRailItem(tab == t && !CalPanel.open.value, { CalPanel.open.value = false; if (tab == t) cvm.day.value = java.time.LocalDate.now().toString() else cvm.tab.value = t }, icon = { Ic(icon) }, label = { Text(stringResource(label), maxLines = 1) })
-                        NavigationRailItem(CalPanel.open.value, { CalPanel.open.value = !CalPanel.open.value }, icon = { Ic(R.drawable.ic_layout_sidebar) }, label = { Text(stringResource(R.string.cal_calendars), maxLines = 1) })
-                        NavigationRailItem(false, { CalPanel.open.value = false; stack = "home|settings" }, icon = { Ic(icons[3]) }, label = { Text(stringResource(labels[3])) })
+                        // calendar, bookings and free time; the views are switched inside the calendar (D-099)
+                        val section by cvm.section.collectAsStateWithLifecycle()
+                        val pending by cvm.bookingPending.collectAsStateWithLifecycle()
+                        for ((sec, icon, label) in SECTIONS) NavigationRailItem(section == sec, { CalPanel.open.value = false; cvm.section.value = sec; stack = "home|calendar:" }, icon = { SectionIcon(sec, icon, pending) }, label = { Text(stringResource(label), maxLines = 1) })
                     } else if (inNotes) {
                         // the tabs of the notes live here (one menu): collections, search, trash, properties, then the app settings
                         val tabs = listOf(Triple("tree", ic.folder, R.string.notes_collections), Triple("search", ic.search, R.string.search), Triple("trash", ic.trash, R.string.trash), Triple("props", ic.tag, R.string.notes_prop_settings))
@@ -289,7 +292,7 @@ private fun MainNav(vm: MainViewModel) {
             vm, from, searchHere,
             SearchTargets(
                 task = { listId, id -> stack = "home|list:$listId|task:$id" },
-                event = { date, id -> cvm.day.value = date; cvm.tab.value = cz.remio.android.CalTab.DAY; stack = "home|calendar:|event:$id@" },
+                event = { date, id -> cvm.day.value = date; cvm.tab.value = cz.remio.android.CalTab.DAY; cvm.section.value = cz.remio.android.CalSection.CALENDAR; stack = "home|calendar:|event:$id@" },
                 note = { stack = "home|notes:$it" },
             ),
             onClose = { search = null },

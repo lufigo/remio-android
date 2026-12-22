@@ -450,6 +450,16 @@
     <string name="cal_agenda">Agenda</string>
     <string name="cal_day">Day</string>
     <string name="cal_month">Month</string>
+    <string name="cal_more_options">More options</string>
+    <string name="cal_create">Create</string>
+    <string name="cal_add_new_hint">An empty calendar in remio</string>
+    <string name="cal_add_sub_hint">An .ics subscription, read only</string>
+    <string name="cal_add_holidays_hint">By country</string>
+    <string name="cal_add_caldav_hint">iCloud, Nextcloud, Fastmail</string>
+    <string name="cal_add_file_hint">Import an .ics file</string>
+    <string name="cal_week">Week</string>
+    <string name="cal_year">Year</string>
+    <plurals name="cal_more"><item quantity="one">%d more</item><item quantity="other">%d more</item></plurals>
     <string name="cal_calendars">Calendars</string>
     <string name="cal_event">Event</string>
     <string name="cal_prev">Previous</string>
@@ -694,6 +704,10 @@
     <!-- bookings and free time (D-108) -->
     <string name="bk_section">Scheduling</string>
     <string name="bk_title">Bookings</string>
+    <string name="bk_waits_name">%1$s is waiting for your answer</string>
+    <string name="bk_other_time">Another time</string>
+    <string name="bk_state_on">On</string>
+    <string name="bk_state_off">Off</string>
     <string name="bk_type_fab">Meeting type</string>
     <string name="bk_new_type">New meeting type</string>
     <string name="bk_type">Meeting type</string>

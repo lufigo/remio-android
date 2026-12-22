@@ -1,5 +1,6 @@
 package cz.remio.android.ui
 
+import androidx.compose.material3.Button
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -151,11 +152,26 @@ fun AddCalendarDialog(kind: AddKind, cvm: CalendarViewModel, onDismiss: () -> Un
     }
     val title = when (kind) { AddKind.SUBSCRIPTION -> R.string.cal_add_sub; AddKind.HOLIDAYS -> R.string.cal_add_holidays; AddKind.CALDAV -> R.string.cal_add_caldav }
     val acc = account
-    AlertDialog(
-        onDismissRequest = { if (!busy) onDismiss() },
-        title = { Text(stringResource(title)) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    FormSheet(stringResource(title), { if (!busy) onDismiss() }, action = {
+            when {
+                kind == AddKind.SUBSCRIPTION -> Button({ run({ cvm.subscribe(url.trim(), name.trim().ifEmpty { null }) }) { onAdded(it.calendarId) } }, enabled = !busy && url.isNotBlank()) {
+                    Text(stringResource(if (busy) R.string.cal_sub_loading else R.string.cal_subscribe))
+                }
+                kind == AddKind.HOLIDAYS -> Button({ region?.let { r -> run({ cvm.addHolidays(r) }) { onAdded(it.calendarId) } } }, enabled = !busy && region != null) {
+                    Text(stringResource(R.string.add))
+                }
+                acc != null -> Button({ run({ cvm.caldavConnect(acc.id, acc.remote.filter { it.url in chosen }) }) { if (it.isNotEmpty()) onAdded(it) else onDismiss() } }, enabled = !busy && chosen.isNotEmpty()) {
+                    Text(stringResource(R.string.cal_caldav_connect, chosen.size))
+                }
+                else -> Button({
+                    val pw = password
+                    password = "" // never kept on screen longer than the request (D-100)
+                    run({ cvm.caldavSignIn(url.trim(), user.trim(), pw) }) { pick(it, it.remote) }
+                }, enabled = !busy && url.isNotBlank() && user.isNotBlank() && password.isNotEmpty()) {
+                    Text(stringResource(if (busy) R.string.cal_sub_loading else R.string.cal_caldav_sign_in))
+                }
+            }
+    }) {
                 when {
                     kind == AddKind.SUBSCRIPTION -> {
                         Text(stringResource(R.string.cal_sub_hint), style = MaterialTheme.typography.bodyMedium)
@@ -206,30 +222,7 @@ fun AddCalendarDialog(kind: AddKind, cvm: CalendarViewModel, onDismiss: () -> Un
                     }
                 }
                 error?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
-            }
-        },
-        confirmButton = {
-            when {
-                kind == AddKind.SUBSCRIPTION -> TextButton({ run({ cvm.subscribe(url.trim(), name.trim().ifEmpty { null }) }) { onAdded(it.calendarId) } }, enabled = !busy && url.isNotBlank()) {
-                    Text(stringResource(if (busy) R.string.cal_sub_loading else R.string.cal_subscribe))
-                }
-                kind == AddKind.HOLIDAYS -> TextButton({ region?.let { r -> run({ cvm.addHolidays(r) }) { onAdded(it.calendarId) } } }, enabled = !busy && region != null) {
-                    Text(stringResource(R.string.add))
-                }
-                acc != null -> TextButton({ run({ cvm.caldavConnect(acc.id, acc.remote.filter { it.url in chosen }) }) { if (it.isNotEmpty()) onAdded(it) else onDismiss() } }, enabled = !busy && chosen.isNotEmpty()) {
-                    Text(stringResource(R.string.cal_caldav_connect, chosen.size))
-                }
-                else -> TextButton({
-                    val pw = password
-                    password = "" // never kept on screen longer than the request (D-100)
-                    run({ cvm.caldavSignIn(url.trim(), user.trim(), pw) }) { pick(it, it.remote) }
-                }, enabled = !busy && url.isNotBlank() && user.isNotBlank() && password.isNotEmpty()) {
-                    Text(stringResource(if (busy) R.string.cal_sub_loading else R.string.cal_caldav_sign_in))
-                }
-            }
-        },
-        dismissButton = { TextButton(onDismiss, enabled = !busy) { Text(stringResource(R.string.cancel)) } },
-    )
+    }
 }
 
 private val INTERVALS = listOf(15, 30, 60, 180, 360, 720, 1440)

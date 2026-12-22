@@ -1,5 +1,10 @@
 package cz.remio.android.ui
 
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -254,28 +259,52 @@ fun ModuleBadge(module: Module, size: androidx.compose.ui.unit.Dp = 32.dp) {
     }
 }
 
-/** The rows of the module switcher; the current one is ticked. Goes inside a DropdownMenu. */
+/** The pill's soft background and text in the module's colour. */
+@Composable
+private fun chipColorsOf(m: Module): Pair<Color, Color> {
+    val dark = MaterialTheme.colorScheme.surface.luminance() < .5f
+    return when (m) {
+        Module.TASKS -> if (dark) Color(0xFF0A3A66) to Color(0xFFD3E4FF) else Color(0xFFD3E4FF) to Color(0xFF00468A)
+        Module.NOTES -> if (dark) Color(0xFF0B4446) to Color(0xFFCCEBEA) else Color(0xFFCCEBEA) to Color(0xFF00504F)
+        Module.CALENDAR -> if (dark) Color(0xFF5C1420) to Color(0xFFFFDADA) else Color(0xFFFFDADA) to Color(0xFF8C0020)
+    }
+}
+
+/** The rows of the module switcher; the current one is highlighted. Goes inside a DropdownMenu. */
 @Composable
 fun ModuleItems(current: Module, onPick: (Module) -> Unit) {
-    for (m in Module.entries) DropdownMenuItem({ Text(stringResource(m.label)) }, { onPick(m) }, leadingIcon = { ModuleBadge(m) }, trailingIcon = { if (m == current) Ic(ic.check) })
+    for (m in Module.entries) Row(
+        Modifier.padding(horizontal = 8.dp).width(216.dp).height(52.dp).clip(RoundedCornerShape(10.dp))
+            .background(if (m == current) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
+            .selectable(selected = m == current, role = Role.RadioButton) { onPick(m) }.padding(horizontal = 12.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        ModuleBadge(m)
+        Text(stringResource(m.label), style = MaterialTheme.typography.titleSmall)
+    }
 }
+
+/** The switcher's menu: rounded corners, growing from the pill. */
+@Composable
+fun ModuleMenu(open: Boolean, onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) =
+    DropdownMenu(open, onDismiss, shape = RoundedCornerShape(16.dp), content = content)
 
 /** `.mod`: the chip with the current module; its popup switches modules, [more] adds rows below them. */
 @Composable
 fun ModuleChip(current: Module, onPick: (Module) -> Unit, more: @Composable () -> Unit = {}) {
     var open by remember { mutableStateOf(false) }
+    val (bg, on) = chipColorsOf(current)
     Box {
         Row(
-            Modifier.padding(start = 4.dp).height(40.dp).clip(RoundedCornerShape(20.dp)).background(current.color)
+            Modifier.padding(start = 4.dp).height(40.dp).clip(RoundedCornerShape(20.dp)).background(bg)
                 .clickable { open = true }.padding(start = 12.dp, end = 8.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            val on = Color.White
             Ic(current.icon, size = 18.dp, tint = on)
-            Text(stringResource(current.label), style = MaterialTheme.typography.labelLarge, color = on)
+            Text(stringResource(current.label), style = MaterialTheme.typography.labelLarge, color = on, maxLines = 1)
             Ic(ic.chevronDown, size = 18.dp, tint = on)
         }
-        DropdownMenu(open, { open = false }) {
+        ModuleMenu(open, { open = false }) {
             ModuleItems(current) { open = false; if (it != current) onPick(it) }
             more()
         }
