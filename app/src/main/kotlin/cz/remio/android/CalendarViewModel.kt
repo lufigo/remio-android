@@ -133,7 +133,9 @@ fun buildCalData(recs: List<Rec>, userId: String): CalData {
     )
 }
 
-enum class CalTab { AGENDA, DAY, MONTH }
+enum class CalTab { AGENDA, DAY, WEEK, MONTH, YEAR }
+/** The calendar module's three destinations of the bottom bar and the rail. */
+enum class CalSection { CALENDAR, BOOKINGS, FREE }
 
 /** A change of a series waiting for the scope question (D-103: "Just this one" by default). */
 data class SeriesAsk(
@@ -163,6 +165,9 @@ class CalendarViewModel @Inject constructor(
 
 
     val tab = MutableStateFlow(CalTab.AGENDA)
+    val section = MutableStateFlow(CalSection.CALENDAR)
+    /** The name typed in the quick sheet, carried into the full form by "More options". */
+    var draftTitle = ""
     /** The day the views look at; Today resets it. */
     val day = MutableStateFlow(LocalDate.now().toString())
     val ask = MutableStateFlow<SeriesAsk?>(null)
@@ -479,7 +484,7 @@ class CalendarViewModel @Inject constructor(
     private suspend fun <T> withId(id: String, block: suspend (cz.remio.core.net.RemioApi) -> T): Result<T> =
         if (uuid.matches(id)) attempt(block) else Result.Err("not_found")
     /** A booking link the server gave without its address (no public URL set) gets the server's. */
-    fun bookingLink(url: String): String = if (url.startsWith("https://")) url else (loggedIn?.serverUrl ?: "") + url
+    fun bookingLink(url: String): String = if ("://" in url) url else (loggedIn?.serverUrl ?: "") + url
     val myName: String get() = loggedIn?.name.orEmpty()
     suspend fun bookingInfo() = attempt { it.bookingInfo() }
     suspend fun availability() = attempt { it.availability() }

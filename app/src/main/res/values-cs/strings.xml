@@ -450,6 +450,16 @@
     <string name="cal_agenda">Agenda</string>
     <string name="cal_day">Den</string>
     <string name="cal_month">Měsíc</string>
+    <string name="cal_more_options">Další možnosti</string>
+    <string name="cal_create">Vytvořit</string>
+    <string name="cal_add_new_hint">Prázdný kalendář v remiu</string>
+    <string name="cal_add_sub_hint">Odběr .ics, jen ke čtení</string>
+    <string name="cal_add_holidays_hint">Podle země</string>
+    <string name="cal_add_caldav_hint">iCloud, Nextcloud, Fastmail</string>
+    <string name="cal_add_file_hint">Import souboru .ics</string>
+    <string name="cal_week">Týden</string>
+    <string name="cal_year">Rok</string>
+    <plurals name="cal_more"><item quantity="one">%d další</item><item quantity="few">%d další</item><item quantity="many">%d dalších</item><item quantity="other">%d dalších</item></plurals>
     <string name="cal_calendars">Kalendáře</string>
     <string name="cal_event">Událost</string>
     <string name="cal_prev">Předchozí</string>
@@ -694,6 +704,10 @@
     <!-- bookings and free time (D-108) -->
     <string name="bk_section">Plánování</string>
     <string name="bk_title">Rezervace</string>
+    <string name="bk_waits_name">%1$s čeká na potvrzení</string>
+    <string name="bk_other_time">Jiný čas</string>
+    <string name="bk_state_on">Zapnuto</string>
+    <string name="bk_state_off">Vypnuto</string>
     <string name="bk_type_fab">Typ schůzky</string>
     <string name="bk_new_type">Nový typ schůzky</string>
     <string name="bk_type">Typ schůzky</string>

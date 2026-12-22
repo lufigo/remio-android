@@ -1,5 +1,10 @@
 package cz.remio.android.ui
 
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.material3.ExtendedFloatingActionButton
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.BackHandler
@@ -94,7 +99,7 @@ fun safeWebUri(s: String?): Uri? {
     return u.takeIf { (it.scheme == "https" || it.scheme == "http") && !it.host.isNullOrBlank() && it.userInfo == null }
 }
 
-private fun openUri(ctx: android.content.Context, u: Uri) {
+internal fun openUri(ctx: android.content.Context, u: Uri) {
     runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, u).addCategory(Intent.CATEGORY_BROWSABLE).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
 }
 
@@ -118,12 +123,12 @@ fun EventDetailScreen(arg: String, onBack: () -> Unit, onOpen: (String) -> Unit,
     var wasThere by remember { mutableStateOf(false) }
     if (o != null) wasThere = true
     LaunchedEffect(o == null, d) { if (o == null && d != null && wasThere) onBack() } // deleted elsewhere
+    Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onBack) { Ic(ic.back, description = stringResource(R.string.back)) }
             Spacer(Modifier.weight(1f))
             if (o != null && d != null && d.canEditOcc(o)) {
-                IconButton({ onOpen("eventedit:$arg") }) { Ic(ic.edit, description = stringResource(R.string.edit)) }
                 IconButton({
                     cvm.deleteOcc(o) { undo -> notify(deletedMsg, undo) }
                     if (!o.recurring) onBack()
@@ -135,8 +140,8 @@ fun EventDetailScreen(arg: String, onBack: () -> Unit, onOpen: (String) -> Unit,
             return@Column
         }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).navigationBarsPadding(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Row(Modifier.padding(start = 24.dp, end = 16.dp, bottom = 12.dp), verticalAlignment = Alignment.Top) {
-                Box(Modifier.padding(top = 8.dp, end = 12.dp).size(14.dp).clip(CircleShape).background(calColor(o.ev.color ?: o.cal.color)))
+            Row(Modifier.padding(start = 20.dp, end = 16.dp, bottom = 12.dp).height(IntrinsicSize.Min), verticalAlignment = Alignment.Top) {
+                Box(Modifier.padding(end = 12.dp).width(5.dp).fillMaxHeight().clip(RoundedCornerShape(3.dp)).background(calColor(o.ev.color ?: o.cal.color)))
                 Column {
                     Text(occTitle(o), style = MaterialTheme.typography.headlineSmall)
                     Text(occWhen(ctx, o), style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
@@ -210,8 +215,13 @@ fun EventDetailScreen(arg: String, onBack: () -> Unit, onOpen: (String) -> Unit,
             AttendeesSection(o, d, cvm, att) { scope.launch { kotlinx.coroutines.delay(600); attReload++ } }
             CopyToSection(o, d, cvm, onOpen, notify)
             EventTaskLinks(o, d, cvm, onOpen, notify)
-            Spacer(Modifier.heightIn(min = 24.dp))
+            // room for the button over the last rows
+            Spacer(Modifier.height(96.dp))
         }
+    }
+    if (o != null && d != null && d.canEditOcc(o)) ExtendedFloatingActionButton(
+        { onOpen("eventedit:$arg") }, Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(16.dp),
+    ) { Ic(ic.edit); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.edit)) }
     }
 }
 
@@ -302,9 +312,11 @@ fun EventEditScreen(isNew: Boolean, arg: String, onDone: () -> Unit, cvm: Calend
             val sm = if (arg.length >= 16) minutesOf(arg) else ((now.hour + 1) * 60).coerceAtMost(23 * 60)
             val em = (sm + 60).coerceAtMost(23 * 60 + 59)
             val cal = d.defaultCalendar
-            Form(sd = date, sm = sm, ed = date, em = em, calendarId = cal?.id.orEmpty(), alarms = cal?.defaultAlarms?.timed.orEmpty())
+            Form(title = cvm.draftTitle, sd = date, sm = sm, ed = date, em = em, calendarId = cal?.id.orEmpty(), alarms = cal?.defaultAlarms?.timed.orEmpty())
         }
-        base = init; f = init
+        // a name typed in the quick sheet counts as a change, so leaving asks first
+        base = if (isNew) init.copy(title = "") else init; f = init
+        if (isNew) cvm.draftTitle = ""
     }
     val form = f!!
     val dirty = form != base
@@ -360,11 +372,14 @@ fun EventEditScreen(isNew: Boolean, arg: String, onDone: () -> Unit, cvm: Calend
             Button(::save, Modifier.padding(end = 8.dp), enabled = form.valid() && form.calendarId.isNotEmpty() && (dirty || isNew)) { Text(stringResource(R.string.save)) }
         }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).navigationBarsPadding(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            TextField(
-                form.title, { set(form.copy(title = it.take(500))) }, Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 12.dp), placeholder = { Text(stringResource(R.string.cal_title_hint)) },
-                textStyle = MaterialTheme.typography.titleLarge, singleLine = true, keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                colors = TextFieldDefaults.colors(focusedContainerColor = scheme.surfaceContainer, unfocusedContainerColor = scheme.surfaceContainer),
-            )
+            Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.width(5.dp).height(32.dp).clip(RoundedCornerShape(3.dp)).background(calColor(d.calMap[form.calendarId]?.color ?: o?.cal?.color)))
+                TextField(
+                    form.title, { set(form.copy(title = it.take(500))) }, Modifier.weight(1f), placeholder = { Text(stringResource(R.string.cal_title_hint), style = MaterialTheme.typography.titleLarge) },
+                    textStyle = MaterialTheme.typography.titleLarge, singleLine = true, keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                    colors = TextFieldDefaults.colors(focusedContainerColor = Color.Transparent, unfocusedContainerColor = Color.Transparent),
+                )
+            }
             Grp {
                 Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable { set(form.copy(allDay = !form.allDay)) }.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.cal_all_day), Modifier.weight(1f)); Switch(form.allDay, { set(form.copy(allDay = it)) })
@@ -415,10 +430,12 @@ fun EventEditScreen(isNew: Boolean, arg: String, onDone: () -> Unit, cvm: Calend
                         listOf<Pair<Int?, String>>(null to stringResource(R.string.cal_none)) + TRAVEL.map { it to stringResource(R.string.cal_travel_n, it) }) { set(form.copy(travel = it)) }
                 }
             }
-            OutlinedTextField(form.location, { set(form.copy(location = it.take(1000))) }, Modifier.fillMaxWidth().padding(horizontal = 16.dp), label = { Text(stringResource(R.string.cal_location)) }, singleLine = true, leadingIcon = { Ic(R.drawable.ic_map_pin) })
-            OutlinedTextField(form.url, { set(form.copy(url = it.take(2048))) }, Modifier.fillMaxWidth().padding(horizontal = 16.dp), label = { Text(stringResource(R.string.cal_url)) }, singleLine = true, leadingIcon = { Ic(ic.link) },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri))
-            OutlinedTextField(form.notes, { set(form.copy(notes = it.take(20_000))) }, Modifier.fillMaxWidth().padding(horizontal = 16.dp).heightIn(min = 120.dp), label = { Text(stringResource(R.string.notes)) })
+            Grp {
+                FieldRow(R.drawable.ic_map_pin, form.location, stringResource(R.string.cal_location)) { set(form.copy(location = it.take(1000))) }
+                GrpDivider()
+                FieldRow(ic.link, form.url, stringResource(R.string.cal_url), KeyboardOptions(keyboardType = KeyboardType.Uri)) { set(form.copy(url = it.take(2048))) }
+            }
+            Grp { FieldRow(R.drawable.ic_notes, form.notes, stringResource(R.string.notes), KeyboardOptions(capitalization = KeyboardCapitalization.Sentences), lines = 4) { set(form.copy(notes = it.take(20_000))) } }
             Text(stringResource(R.string.cal_zone, ZoneId.systemDefault().id), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, modifier = Modifier.padding(start = 20.dp, top = 8.dp, bottom = 24.dp))
         }
     }
@@ -430,6 +447,21 @@ fun EventEditScreen(isNew: Boolean, arg: String, onDone: () -> Unit, cvm: Calend
     )
 }
 
+/** A text field that reads as a row of its group. */
+@Composable
+private fun FieldRow(icon: Int, value: String, hint: String, keyboard: KeyboardOptions = KeyboardOptions.Default, lines: Int = 1, onChange: (String) -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(start = 16.dp), verticalAlignment = if (lines > 1) Alignment.Top else Alignment.CenterVertically) {
+        Ic(icon, Modifier.padding(top = if (lines > 1) 16.dp else 0.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        TextField(
+            value, onChange, Modifier.weight(1f), placeholder = { Text(hint) }, singleLine = lines == 1, minLines = lines, keyboardOptions = keyboard,
+            colors = TextFieldDefaults.colors(
+                focusedContainerColor = Color.Transparent, unfocusedContainerColor = Color.Transparent,
+                focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent,
+            ),
+        )
+    }
+}
+
 /** A label with the date and (unless all-day) the time as tonal chips. */
 @OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
@@ -439,8 +471,8 @@ private fun DateTimeRow(label: String, date: String, minutes: Int, allDay: Boole
     Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(label, Modifier.weight(1f))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilledTonalButton({ dPick = true }) { Text(shortDate(LocalDate.parse(date))) }
-            if (!allDay) FilledTonalButton({ tPick = true }) { Text(hm(minutes)) }
+            FilledTonalButton({ dPick = true }, shape = RoundedCornerShape(8.dp)) { Text(shortDate(LocalDate.parse(date))) }
+            if (!allDay) FilledTonalButton({ tPick = true }, shape = RoundedCornerShape(8.dp)) { Text(hm(minutes)) }
         }
     }
     if (dPick) DateDialog(date, { dPick = false }) { onDate(it); dPick = false }
@@ -467,11 +499,11 @@ private fun <T> Picker(icon: Int, label: String, value: String, options: List<Pa
     var open by remember { mutableStateOf(false) }
     Box {
         Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable { open = true }.padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Ic(icon, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            // a calendar's row leads with its colour instead of an icon
+            if (dot != null) Box(Modifier.padding(horizontal = 6.dp).size(12.dp).clip(CircleShape).background(calColor(dot))) else Ic(icon, tint = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.width(16.dp))
-            Text(label, Modifier.weight(1f))
-            if (dot != null) Box(Modifier.padding(end = 8.dp).size(10.dp).clip(CircleShape).background(calColor(dot)))
-            Text(value, Modifier.weight(1f, fill = false), color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.End)
+            Text(label, Modifier.padding(end = 12.dp))
+            Text(value, Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.End)
         }
         DropdownMenu(open, { open = false }, Modifier.align(Alignment.TopEnd)) {
             for ((v, l) in options) DropdownMenuItem({ Text(l) }, { open = false; onPick(v) }, trailingIcon = { if (checked(v)) Ic(ic.check) })

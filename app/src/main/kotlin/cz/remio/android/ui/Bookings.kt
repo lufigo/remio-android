@@ -1,5 +1,12 @@
 package cz.remio.android.ui
 
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.runtime.CompositionLocalProvider
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -79,7 +86,6 @@ import java.time.ZoneId
 /** Which booking screen is open over the calendar (D-108): the panel and the event detail open them. */
 object BookingNav {
     sealed interface Page
-    data object Home : Page
     data object Free : Page
     data class Type(val id: String?) : Page
     data class Request(val b: Booking) : Page
@@ -95,12 +101,14 @@ fun BookingsHost(d: CalData, cvm: CalendarViewModel, onOpen: (String) -> Unit) {
     val stack by BookingNav.stack
     when (val p = stack.lastOrNull()) {
         null -> {}
-        BookingNav.Home -> BookingsScreen(d, cvm, BookingNav::back)
         BookingNav.Free -> FreeTimeScreen(d, cvm, BookingNav::back)
         is BookingNav.Type -> BookingTypeScreen(p.id, d, cvm, BookingNav::back)
         is BookingNav.Request -> BookingRequestScreen(p.b, d, cvm, BookingNav::back) { BookingNav.close(); onOpen(it) }
     }
 }
+
+/** Set around Bookings and Free time shown as sections of the calendar: what goes above their title. */
+val LocalBkRoot = androidx.compose.runtime.staticCompositionLocalOf<(@Composable () -> Unit)?> { null }
 
 /** A full-screen page with the back arrow (or a cross) and an optional action on the right. */
 @Composable
@@ -109,6 +117,20 @@ fun BkPage(
     fab: (@Composable () -> Unit)? = null, content: @Composable ColumnScope.() -> Unit,
 ) {
     val onSv = MaterialTheme.colorScheme.onSurfaceVariant
+    val root = LocalBkRoot.current
+    if (root != null) {
+        // Bookings and Free time themselves: the switcher and a large title, no way back
+        Box(Modifier.fillMaxSize()) {
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = if (fab != null) 96.dp else 24.dp)) {
+                Box(Modifier.padding(start = 12.dp, top = 12.dp)) { root() }
+                Text(title, Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 12.dp), style = MaterialTheme.typography.headlineMedium)
+                // pages and dialogs opened from here are ordinary ones again
+                CompositionLocalProvider(LocalBkRoot provides null) { content() }
+            }
+            if (fab != null) Box(Modifier.align(Alignment.BottomEnd).padding(16.dp)) { fab() }
+        }
+        return
+    }
     Dialog(onClose, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
             Box(Modifier.fillMaxSize().safeDrawingPadding()) {
@@ -179,7 +201,7 @@ fun typeMeta(ctx: Context, t: BookingType): String = buildList {
     add(durText(ctx, t.durationMin))
     when (t.hostsMode) { "collective" -> add(ctx.getString(R.string.bk_collective)); "round_robin" -> add(ctx.getString(R.string.bk_round_robin)) }
     if (t.approval) add(ctx.getString(R.string.bk_you_approve))
-    if (!t.enabled) add(ctx.getString(R.string.bk_off)) else if (!t.usable) add(ctx.getString(R.string.bk_not_usable))
+    if (t.enabled && !t.usable) add(ctx.getString(R.string.bk_not_usable))
 }.joinToString(" · ")
 
 @Composable
@@ -217,8 +239,21 @@ fun BookingsScreen(d: CalData, cvm: CalendarViewModel, onClose: () -> Unit) {
     var reload by remember { mutableIntStateOf(0) }
     var answering by remember { mutableStateOf<BookingType?>(null) }
     var cancelling by remember { mutableStateOf<Booking?>(null) }
+    var asking by remember { mutableStateOf<Pair<Booking, String>?>(null) }
+    var busy by remember { mutableStateOf(false) }
+    fun decide(b: Booking, action: String) {
+        if (busy) return
+        busy = true
+        scope.launch {
+            when (val r = cvm.decideBooking(b.id, action)) {
+                is Result.Ok -> toast(ctx, when (action) { "approve" -> R.string.bk_done_approve; "decline" -> R.string.bk_done_decline; else -> R.string.bk_done_propose })
+                is Result.Err -> toast(ctx, bkErr(r.code))
+            }
+            reload++; busy = false
+        }
+    }
     // the list changes behind the editor and the request page: load again whenever this page is on top
-    val top = BookingNav.stack.value.lastOrNull() == BookingNav.Home
+    val top = BookingNav.stack.value.isEmpty()
     LaunchedEffect(reload, top) {
         if (!top) return@LaunchedEffect
         error = null
@@ -234,12 +269,16 @@ fun BookingsScreen(d: CalData, cvm: CalendarViewModel, onClose: () -> Unit) {
         if (!available) Note(stringResource(R.string.bk_unavailable), Modifier.padding(top = 4.dp))
         error?.let { Note(stringResource(it)) }
         for (b in pending) BkCard(wait = true, onClick = { BookingNav.open(BookingNav.Request(b)) }) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Ic(ic.clock, tint = MaterialTheme.colorScheme.onTertiaryContainer)
-                Text(stringResource(R.string.bk_waiting), Modifier.padding(start = 8.dp), style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.bk_waits_name, b.guestName), style = MaterialTheme.typography.titleMedium)
+            Text("${b.typeTitle} · ${bkWhen(ctx, b.start, b.end)}\n${b.guestEmail}", style = MaterialTheme.typography.bodyMedium, color = onSv)
+            b.answers.firstOrNull { it.answer.isNotBlank() }?.let { Text(it.answer, style = MaterialTheme.typography.bodyMedium, maxLines = 3, overflow = TextOverflow.Ellipsis) }
+            @OptIn(ExperimentalLayoutApi::class)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                val narrow = PaddingValues(horizontal = 14.dp)
+                Button({ decide(b, "approve") }, enabled = !busy, contentPadding = PaddingValues(horizontal = 18.dp)) { Text(stringResource(R.string.bk_approve)) }
+                OutlinedButton({ asking = b to "propose" }, enabled = !busy, contentPadding = narrow) { Text(stringResource(R.string.bk_other_time)) }
+                OutlinedButton({ asking = b to "decline" }, enabled = !busy, contentPadding = narrow, colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error)) { Text(stringResource(R.string.bk_decline)) }
             }
-            Text("${b.guestName} · ${b.typeTitle}\n${bkWhen(ctx, b.start, b.end)}")
-            Row { Button({ BookingNav.open(BookingNav.Request(b)) }) { Text(stringResource(R.string.bk_show)) } }
         }
         // invitations to host someone else's type
         val invites = types.orEmpty().filter { t -> !t.mine && t.hosts.any { it.userId == d.userId && it.status == "pending" } }
@@ -255,17 +294,30 @@ fun BookingsScreen(d: CalData, cvm: CalendarViewModel, onClose: () -> Unit) {
         val shown = types.orEmpty().filter { t -> t.mine || t.hosts.any { it.userId == d.userId && it.status == "accepted" } }
         if (types != null && shown.isEmpty()) Note(stringResource(R.string.bk_no_types))
         for (t in shown) BkCard(onClick = if (t.mine) ({ BookingNav.open(BookingNav.Type(t.id)) }) else null) {
+            val color = calColor(d.calMap[t.calendarId]?.color)
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(t.title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                HostAvatars(listOf(if (t.mine) cvm.myName else t.ownerName) + t.hosts.filter { it.status == "accepted" }.map { it.name })
+                Box(Modifier.width(4.dp).height(20.dp).clip(RoundedCornerShape(2.dp)).background(color))
+                Text(t.title, Modifier.weight(1f).padding(start = 8.dp), style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                val hosts = listOf(if (t.mine) cvm.myName else t.ownerName) + t.hosts.filter { it.status == "accepted" }.map { it.name }
+                if (hosts.size > 1) Box(Modifier.padding(end = 8.dp)) { HostAvatars(hosts) }
+                Text(stringResource(if (t.enabled) R.string.bk_state_on else R.string.bk_state_off), style = MaterialTheme.typography.labelMedium, color = if (t.enabled) OkColor else onSv)
             }
             Text(if (t.mine) typeMeta(ctx, t) else typeMeta(ctx, t) + " · " + stringResource(R.string.bk_host_of, t.ownerName), color = onSv, style = MaterialTheme.typography.bodyMedium)
             val waitingHosts = t.hosts.count { it.status == "pending" }
             if (t.mine && waitingHosts > 0) Text(stringResource(R.string.bk_hosts_waiting, waitingHosts), color = onSv, style = MaterialTheme.typography.bodySmall)
-            if (t.enabled && t.code.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                val link = cvm.bookingLink(t.url)
-                OutlinedButton({ copyLink(ctx, link) }) { Ic(ic.copy, size = 18.dp); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.bk_copy_link)) }
-                OutlinedButton({ shareLink(ctx, t.title, link) }) { Ic(ic.share, size = 18.dp); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.bk_share)) }
+            val link = if (t.enabled && t.code.isNotEmpty()) cvm.bookingLink(t.url) else null
+            if (link != null) Text(
+                link.substringAfter("://"), Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(MaterialTheme.colorScheme.surfaceContainerHighest).padding(horizontal = 10.dp, vertical = 8.dp),
+                style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+            @OptIn(ExperimentalLayoutApi::class)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                val narrow = PaddingValues(horizontal = 16.dp)
+                if (link != null) {
+                    FilledTonalButton({ copyLink(ctx, link) }, contentPadding = narrow) { Text(stringResource(R.string.bk_copy)) }
+                    FilledTonalButton({ shareLink(ctx, t.title, link) }, contentPadding = narrow) { Text(stringResource(R.string.bk_share)) }
+                }
+                if (t.mine) OutlinedButton({ BookingNav.open(BookingNav.Type(t.id)) }, contentPadding = narrow) { Text(stringResource(R.string.edit)) }
             }
             if (!t.mine) TextButton({ scope.launch { val r = cvm.answerHost(t.id, false, null); if (r is Result.Err) toast(ctx, bkErr(r.code)); reload++ } }) { Text(stringResource(R.string.bk_leave)) }
         }
@@ -291,14 +343,22 @@ fun BookingsScreen(d: CalData, cvm: CalendarViewModel, onClose: () -> Unit) {
                 }
             }
         }
-        SectionLabel(stringResource(R.string.bk_free))
-        Grp { Fr(ic.clock, stringResource(R.string.bk_free_title), onClick = { BookingNav.open(BookingNav.Free) }) { Value("") } }
     }
     answering?.let { t ->
         CalendarPickDialog(d, stringResource(R.string.bk_host_cal), { answering = null }) { cal ->
             answering = null
             scope.launch { val r = cvm.answerHost(t.id, true, cal); if (r is Result.Err) toast(ctx, bkErr(r.code)); reload++ }
         }
+    }
+    asking?.let { (b, action) ->
+        val decline = action == "decline"
+        AlertDialog(
+            { asking = null }, text = { Text(stringResource(if (decline) R.string.bk_decline_q else R.string.bk_propose_q, b.guestName)) },
+            confirmButton = { TextButton({ asking = null; decide(b, action) }) {
+                Text(stringResource(if (decline) R.string.bk_refuse else R.string.bk_send), color = if (decline) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)
+            } },
+            dismissButton = { TextButton({ asking = null }) { Text(stringResource(R.string.cancel)) } },
+        )
     }
     cancelling?.let { b ->
         AlertDialog(
