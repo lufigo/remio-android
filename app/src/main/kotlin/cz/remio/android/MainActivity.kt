@@ -1,5 +1,6 @@
 package cz.remio.android
 
+import android.annotation.SuppressLint
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -32,6 +33,7 @@ class MainActivity : ComponentActivity() {
     }
 
     /** Ctrl+K opens the global search from anywhere (D-111), whatever has the focus. */
+    @SuppressLint("RestrictedApi") // lint false positive: overriding Activity.dispatchKeyEvent is public API
     override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
         if (event.keyCode == android.view.KeyEvent.KEYCODE_K && event.isCtrlPressed && !event.isAltPressed && !event.isShiftPressed) {
             if (event.action == android.view.KeyEvent.ACTION_DOWN && event.repeatCount == 0) cz.remio.android.ui.SearchShortcut.presses.tryEmit(Unit)
