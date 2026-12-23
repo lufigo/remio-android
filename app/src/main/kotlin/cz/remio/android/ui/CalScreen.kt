@@ -162,7 +162,7 @@ fun CalendarScreen(
                             CalTab.AGENDA -> CalAgenda(d, day, today, { onOpen(eventDest(it)) }, tasks)
                             CalTab.DAY -> CalDay(d, day, select, grid)
                             CalTab.WEEK -> CalWeek(d, day, select, openDay, grid)
-                            CalTab.MONTH -> CalMonth(d, day, select, openDay)
+                            CalTab.MONTH -> CalMonth(d, day, select, openDay, grid)
                             CalTab.YEAR -> CalYear(d, day, select) { m -> select(if (m == YearMonth.now()) LocalDate.now() else m.atDay(1)); cvm.tab.value = CalTab.MONTH }
                         }
                     }
@@ -457,30 +457,22 @@ fun SeriesDialog(cvm: CalendarViewModel) {
 fun CalendarWide(vm: MainViewModel, top: String, onOpen: (String) -> Unit, onClose: () -> Unit, onModule: (Module) -> Unit, onSearch: () -> Unit, onSettings: () -> Unit, notify: (String, () -> Unit) -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val cvm: CalendarViewModel = hiltViewModel()
-    val section by cvm.section.collectAsStateWithLifecycle()
     val layout = layoutFor(LocalConfiguration.current.screenWidthDp)
-    // an unfolded screen held upright has room for the pane only once something is open
-    val pane = kindOf(top) != "calendar" || (layout != Layout.MEDIUM && section == CalSection.CALENDAR)
+    // the calendar has the whole width until something is opened; an unsaved form is not closed by a drag
+    val pane = kindOf(top) != "calendar"
     Box(Modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxSize()) {
-            Box(Modifier.weight(1f)) {
-                CalendarScreen(vm, onOpen, onModule, onSearch, onSettings, notify, rail = true, selected = top.takeIf { kindOf(it) == "event" })
-            }
-            if (pane) Surface(
-                Modifier.width(if (layout == Layout.LARGE) 400.dp else 340.dp).fillMaxHeight(), color = scheme.surfaceContainerLow,
-                shape = RoundedCornerShape(topStart = 24.dp),
-            ) {
-                // the pane has the cards' own tone, so inside it they step one tone up
-                // the detail changes only by cross-fading (D-102)
-                MaterialTheme(colorScheme = scheme.copy(surfaceContainerLow = scheme.surfaceContainerHigh)) { Crossfade(top, animationSpec = tween(if (LocalMotionOn.current) Motion.FAST else 0), label = "calPane") { t ->
-                    when (kindOf(t)) {
-                        "event" -> EventDetailScreen(t.substringAfter(":"), onBack = onClose, onOpen = onOpen, notify = notify)
-                        "eventedit", "eventnew" -> EventEditScreen(kindOf(t) == "eventnew", t.substringAfter(":"), onDone = onClose)
-                        "caltask" -> DetailScreen(vm, t.substringAfter(":"), onBack = onClose, notify = notify, onOpen = onOpen)
-                        "calshare" -> CalShareScreen(t.substringAfter(":"), onBack = onClose)
-                        else -> Box(Modifier.fillMaxSize(), Alignment.Center) { Text(stringResource(R.string.cal_select_event), color = scheme.onSurfaceVariant) }
-                    }
-                } }
+        ResizablePanes(
+            "calendar", pane, { if (layout == Layout.LARGE) 400f else 340f }, onClose, closable = kindOf(top) != "eventedit" && kindOf(top) != "eventnew",
+            main = { CalendarScreen(vm, onOpen, onModule, onSearch, onSettings, notify, rail = true, selected = top.takeIf { kindOf(it) == "event" }) },
+        ) {
+            // the detail changes only by cross-fading (D-102)
+            Crossfade(top, animationSpec = tween(if (LocalMotionOn.current) Motion.FAST else 0), label = "calPane") { t ->
+                when (kindOf(t)) {
+                    "event" -> EventDetailScreen(t.substringAfter(":"), onBack = onClose, onOpen = onOpen, notify = notify)
+                    "eventedit", "eventnew" -> EventEditScreen(kindOf(t) == "eventnew", t.substringAfter(":"), onDone = onClose)
+                    "caltask" -> DetailScreen(vm, t.substringAfter(":"), onBack = onClose, notify = notify, onOpen = onOpen)
+                    "calshare" -> CalShareScreen(t.substringAfter(":"), onBack = onClose)
+                }
             }
         }
         val d = cvm.data.collectAsStateWithLifecycle().value

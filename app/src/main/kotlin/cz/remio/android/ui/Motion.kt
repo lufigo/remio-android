@@ -84,7 +84,8 @@ fun CountText(count: Int, style: TextStyle, color: Color, modifier: Modifier = M
 
 /** Opening something slides it in from the right, going back slides it out; switching between the main tabs only cross-fades. */
 fun screenTransition(from: String, to: String, on: Boolean): ContentTransform {
-    if (!on || switchesModule(from, to)) return EnterTransition.None togetherWith ExitTransition.None
+    // without a size transform too: the two screens differ in height (the bar), which would otherwise animate
+    if (!on || switchesModule(from, to)) return ContentTransform(EnterTransition.None, ExitTransition.None, sizeTransform = null)
     val a = depth(from); val b = depth(to)
     return when {
         topIndex(from) >= 0 && topIndex(to) >= 0 || a == b ->
@@ -103,6 +104,9 @@ internal fun switchesModule(from: String, to: String): Boolean {
 }
 
 private val MODULE_ROOTS = setOf("home", "notes", "calendar")
+
+/** The module a destination belongs to, as far as the bottom bar cares. */
+internal fun moduleOf(dest: String): String = kindOf(dest).takeIf { it == "notes" || it == "calendar" } ?: "home"
 
 private fun depth(d: String) = when (kindOf(d)) {
     "home", "search", "settings" -> 0

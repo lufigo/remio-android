@@ -137,9 +137,6 @@ private fun MainNav(vm: MainViewModel) {
     // while the back gesture is dragged, the bar of the screen underneath is already shown, so nothing resizes at the end
     val barDest = if (peek) Nav.back(stack).split("|").last() else dests.last()
     val showBar = layout == Layout.COMPACT && topIndex(barDest) >= 0
-    // the bar does not slide either when the module changes, the other module brings its own
-    val lastBarDest = remember { arrayOf(barDest) }
-    val barInstant = remember(barDest) { switchesModule(lastBarDest[0], barDest).also { lastBarDest[0] = barDest } }
     // rail layouts: the lists slide out over the panes (below LARGE) and the only "new task" button sits in the rail (D-053)
     var drawer by rememberSaveable { mutableStateOf(false) }
     var newTask by rememberSaveable { mutableStateOf(false) }
@@ -154,15 +151,16 @@ private fun MainNav(vm: MainViewModel) {
     Scaffold(
         snackbarHost = { SnackbarHost(snack) }, contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0),
         bottomBar = {
-            androidx.compose.animation.AnimatedVisibility(
-                showBar,
-                enter = if (barInstant) androidx.compose.animation.EnterTransition.None else
-                    androidx.compose.animation.expandVertically(androidx.compose.animation.core.tween(Motion.BASE, easing = Motion.EaseOut)) + androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(Motion.BASE)),
-                exit = if (barInstant) androidx.compose.animation.ExitTransition.None else
-                    androidx.compose.animation.shrinkVertically(androidx.compose.animation.core.tween(Motion.FAST, easing = Motion.EaseOut)) + androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(Motion.FAST)),
-            ) {
-                androidx.compose.material3.NavigationBar {
-                    labels.forEachIndexed { i, l -> NavigationBarItem(current == i, { top(i) }, icon = { Ic(icons[i]) }, label = { Text(stringResource(l)) }) }
+            // keyed by module: another module brings its own bar at once, only screens within a module slide it
+            androidx.compose.runtime.key(moduleOf(barDest)) {
+                androidx.compose.animation.AnimatedVisibility(
+                    showBar,
+                    enter = androidx.compose.animation.expandVertically(androidx.compose.animation.core.tween(Motion.BASE, easing = Motion.EaseOut)) + androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(Motion.BASE)),
+                    exit = androidx.compose.animation.shrinkVertically(androidx.compose.animation.core.tween(Motion.FAST, easing = Motion.EaseOut)) + androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(Motion.FAST)),
+                ) {
+                    androidx.compose.material3.NavigationBar {
+                        labels.forEachIndexed { i, l -> NavigationBarItem(current == i, { top(i) }, icon = { Ic(icons[i]) }, label = { Text(stringResource(l)) }) }
+                    }
                 }
             }
         },
@@ -342,41 +340,15 @@ private fun WidePanes(vm: MainViewModel, layout: Layout, panes: Nav.Panes, onOpe
     val kind = kindOf(panes.view)
     val arg = panes.view.substringAfter(":", "")
     val tasks: @Composable () -> Unit = { TasksScreen(vm, kind, arg, onBack = onViewGone, onOpen = onOpen, notify = notify, rail = true) }
-    if (layout == Layout.MEDIUM) {
-        // one pane: the detail slides in from the right over a part of the list
-        var shown by remember { mutableStateOf(panes.task) }
-        if (panes.task != null) shown = panes.task
-        Box(Modifier.fillMaxSize()) {
-            tasks()
-            Scrim(panes.task != null, onCloseTask)
-            androidx.compose.animation.AnimatedVisibility(
-                panes.task != null, Modifier.align(Alignment.CenterEnd),
-                enter = androidx.compose.animation.slideInHorizontally(androidx.compose.animation.core.tween(Motion.SLOW, easing = Motion.EaseOut)) { it },
-                exit = androidx.compose.animation.slideOutHorizontally(androidx.compose.animation.core.tween(Motion.BASE, easing = Motion.EaseOut)) { it },
-            ) {
-                androidx.compose.material3.Surface(
-                    Modifier.width(420.dp).fillMaxHeight(), shadowElevation = 8.dp,
-                    shape = androidx.compose.foundation.shape.RoundedCornerShape(topStart = 28.dp, bottomStart = 28.dp),
-                ) {
-                    // while sliding out the detail of a deleted task asks to close again, which must not pop the view too
-                    shown?.let { id -> DetailScreen(vm, id, onBack = { if (panes.task != null) onCloseTask() }, notify = notify, onOpen = onOpen) }
-                }
-            }
-        }
-        return
-    }
-    val line: @Composable () -> Unit = { Box(Modifier.width(1.dp).fillMaxHeight().background(scheme.outlineVariant)) }
     Row(Modifier.fillMaxSize()) {
         if (layout == Layout.LARGE) {
             Box(Modifier.width(300.dp)) { HomeScreen(vm, onOpen = onOpen, rail = true) }
-            line()
+            Box(Modifier.width(1.dp).fillMaxHeight().background(scheme.outlineVariant))
         }
-        Box(Modifier.width(400.dp)) { tasks() }
-        line()
-        Box(Modifier.weight(1f)) {
-            if (panes.task != null) DetailScreen(vm, panes.task, onBack = onCloseTask, notify = notify, onOpen = onOpen)
-            else Box(Modifier.fillMaxSize(), Alignment.Center) { Text(stringResource(R.string.select_task), color = scheme.onSurfaceVariant) }
-        }
+        ResizablePanes(
+            "tasks", panes.task != null, { total -> if (layout == Layout.MEDIUM) 340f else total - 400f }, onCloseTask,
+            Modifier.weight(1f), main = tasks,
+        ) { panes.task?.let { DetailScreen(vm, it, onBack = onCloseTask, notify = notify, onOpen = onOpen) } }
     }
 }
 
