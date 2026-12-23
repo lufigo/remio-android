@@ -51,6 +51,15 @@ class SettingsStore @Inject constructor(@ApplicationContext ctx: Context) {
     val theme: StateFlow<String> = _theme.asStateFlow()
     fun setTheme(v: String) { prefs.edit { putString("theme", v) }; _theme.value = v }
 
+    /** The view the calendar opens in and the calendar of a new event; both live on the server, shared with web and Mac. */
+    private val _calendarView = MutableStateFlow(prefs.getString("calendarView", "week") ?: "week")
+    val calendarView: StateFlow<String> = _calendarView.asStateFlow()
+    fun setCalendarView(v: String) { prefs.edit { putString("calendarView", v) }; _calendarView.value = v }
+
+    private val _defaultCalendar = MutableStateFlow(prefs.getString("defaultCalendar", null))
+    val defaultCalendar: StateFlow<String?> = _defaultCalendar.asStateFlow()
+    fun setDefaultCalendar(v: String?) { prefs.edit { putString("defaultCalendar", v) }; _defaultCalendar.value = v }
+
     private val _allDay = MutableStateFlow(prefs.getString("allDay", "09:00") ?: "09:00")
     val allDayTime: StateFlow<String> = _allDay.asStateFlow()
     fun setAllDayTime(v: String, @Suppress("UNUSED_PARAMETER") push: Boolean = true) {

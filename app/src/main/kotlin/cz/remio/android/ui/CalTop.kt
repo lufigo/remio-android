@@ -31,6 +31,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import cz.remio.android.CalSection
@@ -42,8 +44,9 @@ import java.util.Locale
 
 /** Module switcher, the month (or year) shown, today, search and the visible calendars. */
 @Composable
-fun CalTopBar(tab: CalTab, day: LocalDate, waiting: Boolean, onModule: (Module) -> Unit, onToday: () -> Unit, onSearch: () -> Unit, onCalendars: () -> Unit) {
-    val narrow = LocalConfiguration.current.screenWidthDp < 390
+fun CalTopBar(tab: CalTab, day: LocalDate, waiting: Boolean, name: String, onModule: (Module) -> Unit, onToday: () -> Unit, onSearch: () -> Unit, onCalendars: () -> Unit, onSettings: () -> Unit) {
+    // beside the chip and four buttons a phone has room only for the short month
+    val narrow = LocalConfiguration.current.screenWidthDp < 480
     val locale = LocalConfiguration.current.locales[0]
     val title = when {
         tab == CalTab.YEAR -> day.year.toString()
@@ -65,6 +68,9 @@ fun CalTopBar(tab: CalTab, day: LocalDate, waiting: Boolean, onModule: (Module) 
                     // invitations waiting for an answer live in the panel behind this button
                     BadgedBox({ if (waiting) Badge(Modifier.size(8.dp)) }) { Ic(R.drawable.ic_eye, description = stringResource(R.string.cal_calendars)) }
                 }
+                // the same account button as in tasks and notes
+                val settings = stringResource(R.string.settings)
+                IconButton(onSettings, Modifier.size(40.dp).semantics { contentDescription = settings }) { Avatar(name.ifBlank { "?" }, 32) }
             }
             if (squeezed) Text(title, Modifier.padding(start = 16.dp, bottom = 8.dp), style = MaterialTheme.typography.titleMedium, maxLines = 1)
         }

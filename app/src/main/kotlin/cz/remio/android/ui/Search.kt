@@ -155,13 +155,9 @@ fun GlobalSearch(vm: MainViewModel, place: String, startHere: Boolean, targets: 
     // the note hits of the last finished search stay up until the new ones land
     var noteHits by remember { mutableStateOf(emptyList<NoteHit>()) }
     var answered by remember { mutableStateOf<String?>(null) }
-    var defaultCalendar by remember { mutableStateOf(prefs.getString("calendar.${auth.userId}", null)) }
     var creating by remember { mutableStateOf(false) }
 
     LaunchedEffect(notes) { notes.refresh() }
-    LaunchedEffect(auth.conn) {
-        runCatching { auth.api.meDefaults() }.onSuccess { defaultCalendar = it.prefs?.defaultCalendarId; prefs.edit().putString("calendar.${auth.userId}", defaultCalendar).apply() }
-    }
     LaunchedEffect(q, notes) {
         if (q.isEmpty()) { noteHits = emptyList(); answered = ""; return@LaunchedEffect }
         delay(200)
@@ -184,7 +180,7 @@ fun GlobalSearch(vm: MainViewModel, place: String, startHere: Boolean, targets: 
 
     // no dead ends: with nothing found the query can become a task, an event or a note
     val list = d.lists.find { here.kind == "list" && it.id == here.id } ?: d.lists.firstOrNull()
-    val calendar = cal?.calendars?.find { it.id == defaultCalendar && !it.hidden && it.canEdit } ?: cal?.defaultCalendar?.takeIf { it.canEdit }
+    val calendar = cal?.defaultCalendar?.takeIf { it.canEdit }
     val collections = tree?.collections.orEmpty().filter { it.canEdit }
     val collection = collections.find { here.kind == "notes" && it.id == here.id } ?: collections.firstOrNull()
     val actions = buildList {

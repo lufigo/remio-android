@@ -159,6 +159,9 @@
     <string name="cal_list">Seznam: %1$s</string>
     <string name="cal_repeat_unsupported">remio takové opakování neumí. Událost byla obnovena.</string>
     <string name="cal_section">Kalendář</string>
+    <string name="set_cal_view">Výchozí zobrazení</string>
+    <string name="set_cal_default">Výchozí kalendář pro novou událost</string>
+    <string name="set_cal_first">První zapisovatelný</string>
     <string name="cal_mirror">Zobrazit úkoly v kalendáři</string>
     <string name="cal_mirror_text">Úkoly s datem se ukážou v Google Kalendáři a dalších kalendářích, jeden kalendář na seznam. Úpravy tam změní úkol.</string>
     <string name="cal_denied">Přístup ke kalendáři nebyl povolen.</string>
