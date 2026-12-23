@@ -2,11 +2,7 @@
 <resources>
     <string name="app_name">remio</string>
     <string name="login_title">Připoj se ke svému serveru</string>
-    <string name="login_intro">remio běží na tvém vlastním serveru. Zadej jeho adresu a přihlas se.</string>
     <string name="server_address">Adresa serveru</string>
-    <string name="server_check">Ověřit server</string>
-    <string name="server_found_nover">Server nalezen</string>
-    <string name="server_found">Server nalezen · verze %1$s</string>
     <string name="login_button">Přihlásit přes PocketID</string>
     <string name="login_hint">Otevře se systémový prohlížeč. remio nikdy nevidí tvoje heslo.</string>
     <string name="login_again_title">Přihlas se znovu</string>
@@ -246,7 +242,6 @@
     <string name="clear">Smazat</string>
     <string name="search_archive">Hledat i ve starším archivu</string>
     <string name="archive_note_short">Vyřízené starší než 90 dní jsou jen na serveru a stahují se na vyžádání.</string>
-    <string name="login_note">Adresu ti dá správce instance. Spojení je vždy šifrované (HTTPS), adresa bez https:// se odmítne.</string>
     <string name="lists_header">Seznamy</string>
     <string name="tasks">Úkoly</string>
     <string name="share_list">Sdílení seznamu</string>
@@ -376,7 +371,6 @@
     <string name="notes_ph_text">Pište…</string>
     <string name="quick_first_list">Vytvořit seznam „%1$s“</string>
     <string name="notes_pick">Vyberte poznámku</string>
-    <string name="login_signin">Přihlásit se</string>
     <string name="auth_email">E-mail</string>
     <string name="auth_password">Heslo</string>
     <string name="auth_show_password">Zobrazit heslo</string>
@@ -883,4 +877,19 @@
     <plurals name="cal_people_count"><item quantity="one">%d člověk</item><item quantity="few">%d lidé</item><item quantity="many">%d lidí</item><item quantity="other">%d lidí</item></plurals>
     <string name="cal_series_delete_title">Smazat opakovanou událost</string>
     <string name="cal_alarm_add_more">Přidat další připomínku</string>
+    <string name="login_welcome">Vítej zpátky</string>
+    <string name="login_welcome_text">Tvoje úkoly a plány na tebe čekají.</string>
+    <string name="login_headline">Nic důležitého\nti neuteče.</string>
+    <string name="login_art_text">Úkoly, kalendář a poznámky na tvém vlastním serveru. Fungují i bez připojení.</string>
+    <string name="login_card_task">Zavolat zubaři</string>
+    <string name="login_card_task_detail">Naléhavá připomínka · 9:00</string>
+    <string name="login_card_event">Oběd s Janou</string>
+    <string name="login_card_event_detail">12:00 – 13:00 · Osobní</string>
+    <string name="email_example">jmeno@example.com</string>
+    <string name="server_connect_title">Připoj se ke svému serveru</string>
+    <string name="server_connect_text">remio ukládá data na tvém vlastním serveru. Adresu ti dá jeho správce.</string>
+    <string name="server_note">Jen šifrované spojení (HTTPS). Aplikace si adresu pamatuje.</string>
+    <string name="server_continue">Pokračovat</string>
+    <string name="server_help">Nemáš server? Jak si ho nainstalovat</string>
+    <string name="server_change">Změnit</string>
 </resources>

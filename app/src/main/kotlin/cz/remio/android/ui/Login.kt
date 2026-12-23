@@ -1,6 +1,16 @@
 package cz.remio.android.ui
 
 import android.app.Activity
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.isImeVisible
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -9,7 +19,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -42,16 +51,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import cz.remio.android.MainViewModel
 import cz.remio.android.R
@@ -61,7 +67,7 @@ import net.openid.appauth.AuthorizationException
 import net.openid.appauth.AuthorizationResponse
 import net.openid.appauth.AuthorizationService
 
-/** Sign-in (artifact boards AndroidPrihlaseni, AndroidPrihlaseniChyba, AndroidRegistrace): local account first, OIDC as a button (D-075). */
+/** Sign-in (artifact page "Mobil · přihlášení", AndroidRegistrace): the server first, then the account, OIDC as a button (D-074, D-075). */
 @Composable
 fun LoginScreen(vm: MainViewModel, a: Auth.LoggedOut) {
     var registering by rememberSaveable { mutableStateOf(false) }
@@ -71,6 +77,7 @@ fun LoginScreen(vm: MainViewModel, a: Auth.LoggedOut) {
     else SignInScreen(vm, a, onRegister = { vm.clearLoginMessages(); registering = true })
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun SignInScreen(vm: MainViewModel, a: Auth.LoggedOut, onRegister: () -> Unit) {
     val ctx = LocalContext.current
@@ -80,6 +87,8 @@ private fun SignInScreen(vm: MainViewModel, a: Auth.LoggedOut, onRegister: () ->
     var email by rememberSaveable { mutableStateOf("") }
     var password by rememberSaveable { mutableStateOf("") }
     var forgot by rememberSaveable { mutableStateOf(false) }
+    // an expired session already knows its server: show the sign-in form right away
+    var restoring by rememberSaveable { mutableStateOf(a.serverUrl.isNotBlank()) }
     val probe by vm.probe.collectAsStateWithLifecycle()
     val error by vm.loginError.collectAsStateWithLifecycle()
     val detail by vm.loginDetail.collectAsStateWithLifecycle()
@@ -95,69 +104,66 @@ private fun SignInScreen(vm: MainViewModel, a: Auth.LoggedOut, onRegister: () ->
         val denied = r.resultCode == Activity.RESULT_OK && data?.let(AuthorizationException::fromIntent) != null
         found?.let { vm.loginResult(it.url, resp?.authorizationCode, denied) }
     }
-    // an expired session already knows its server: show the sign-in form right away
-    LaunchedEffect(Unit) { if (a.serverUrl.isNotBlank() && probe == null) vm.checkServer(a.serverUrl) }
+    LaunchedEffect(Unit) { if (restoring && probe == null) vm.checkServer(a.serverUrl) }
+    LaunchedEffect(probe) { if (probe != null) restoring = false }
     val submit = { if (found != null && email.isNotBlank() && password.isNotEmpty()) vm.loginPassword(found.url, email, password) }
 
-    Column(Modifier.fillMaxSize().systemBarsPadding().imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp)) {
-        Brand(Modifier.padding(top = 40.dp))
-        Text(stringResource(if (a.expired) R.string.login_again_title else R.string.login_signin), Modifier.padding(top = 32.dp), style = MaterialTheme.typography.headlineLarge)
-        Text(stringResource(if (a.expired) R.string.login_again_text else R.string.login_intro), Modifier.padding(top = 8.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
-        OutlinedTextField(
-            address, { address = it; vm.probe.value = null; vm.clearLoginMessages() }, Modifier.fillMaxWidth().padding(top = 24.dp), singleLine = true,
-            label = { Text(stringResource(R.string.server_address)) }, placeholder = { Text("https://remio.moje-domena.cz") },
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go),
-            keyboardActions = KeyboardActions(onGo = { vm.checkServer(address) }),
-            isError = probe?.isFailure == true,
-            supportingText = {
-                probe?.exceptionOrNull()?.let { Text(stringResource(if (it is IllegalArgumentException) R.string.err_https else R.string.err_unreachable)) }
-                    ?: found?.let {
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Ic(ic.check, tint = OkColor, size = 16.dp)
-                            Text(if (it.version == "?") stringResource(R.string.server_found_nover) else stringResource(R.string.server_found, it.version), color = OkColor)
-                        }
-                    }
-            },
-        )
-        if (cfg != null && cfg.local) {
-            OutlinedTextField(
-                email, { email = it }, Modifier.fillMaxWidth().padding(top = 4.dp), singleLine = true, label = { Text(stringResource(R.string.auth_email)) },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
-            )
-            PasswordField(password, { password = it }, stringResource(R.string.auth_password), Modifier.padding(top = 12.dp), ImeAction.Done, onDone = submit)
-            TextButton({ forgot = true }, Modifier.align(Alignment.End)) { Text(stringResource(R.string.forgot_link)) }
-        }
-        notice?.let { Text(stringResource(it), Modifier.padding(top = 8.dp), color = OkColor) }
-        error?.let { Text(stringResource(it), Modifier.padding(top = 8.dp), color = MaterialTheme.colorScheme.error) }
-        if (unverified && found != null && cfg?.mail == true) TextButton({ vm.resendVerification(found.url, email) }) { Text(stringResource(R.string.verify_resend)) }
-        detail?.let { Text(it, Modifier.padding(top = 4.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-        if (found == null) Text(stringResource(R.string.login_note), Modifier.padding(top = 4.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Spacer(Modifier.weight(1f).height(24.dp))
+    if (found == null) {
+        if (restoring) Box(Modifier.fillMaxSize(), Alignment.Center) { CircularProgressIndicator() }
+        else ServerStep(address, { address = it; vm.probe.value = null; vm.clearLoginMessages() }, probe?.exceptionOrNull()) { vm.checkServer(address) }
+        return
+    }
 
-        val big = Modifier.fillMaxWidth().height(56.dp)
-        val shape = RoundedCornerShape(28.dp)
-        if (found == null) {
-            Button({ vm.checkServer(address) }, big, shape = shape) { Text(stringResource(R.string.server_check), style = MaterialTheme.typography.titleMedium) }
-        } else {
+    var emailFocused by remember { mutableStateOf(false) }
+    var passwordFocused by remember { mutableStateOf(false) }
+    val focused = emailFocused || passwordFocused
+    val keyboard = WindowInsets.isImeVisible
+    LoginShell(
+        compact = (focused && keyboard) || error != null,
+        content = { typing ->
+            Title(stringResource(if (a.expired) R.string.login_again_title else R.string.login_welcome), stringResource(if (a.expired) R.string.login_again_text else R.string.login_welcome_text))
+            if (cfg?.local == true) {
+                OutlinedTextField(
+                    email, { email = it; vm.clearLoginMessages() }, Modifier.fillMaxWidth().padding(top = 14.dp).onFocusChanged { emailFocused = it.isFocused },
+                    singleLine = true, isError = error != null, label = { Text(stringResource(R.string.auth_email)) },
+                    placeholder = { Text(stringResource(R.string.email_example)) },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
+                )
+                PasswordField(
+                    password, { password = it; vm.clearLoginMessages() }, stringResource(R.string.auth_password),
+                    Modifier.padding(top = 12.dp).onFocusChanged { passwordFocused = it.isFocused }, ImeAction.Done, onDone = submit, isError = error != null,
+                )
+                TextButton({ forgot = true }, Modifier.align(Alignment.End)) { Text(stringResource(R.string.forgot_link)) }
+            }
+            notice?.let { Message(stringResource(it), ok = true) }
+            error?.let { Message(stringResource(it), ok = false) }
+            if (unverified && cfg?.mail == true) TextButton({ vm.resendVerification(found.url, email) }) { Text(stringResource(R.string.verify_resend)) }
+            detail?.let { Text(it, Modifier.padding(top = 4.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+
+            val big = Modifier.fillMaxWidth().padding(top = 8.dp).height(56.dp)
+            val shape = RoundedCornerShape(28.dp)
             if (cfg?.local == true) Button(submit, big, enabled = !busy && email.isNotBlank() && password.isNotEmpty(), shape = shape) {
                 Text(stringResource(R.string.login_submit), style = MaterialTheme.typography.titleMedium)
             }
-            cfg?.provider?.let { oidc ->
+            if (!typing) cfg?.provider?.let { oidc ->
                 val start: () -> Unit = { vm.prepareLogin(found) { launcher.launch(service.getAuthorizationRequestIntent(it)) } }
                 if (cfg.local) {
-                    OrDivider(Modifier.padding(vertical = 12.dp))
+                    OrDivider(Modifier.padding(top = 12.dp, bottom = 4.dp))
                     FilledTonalButton(start, big, shape = shape) { OidcLabel(oidc.name) }
                 } else Button(start, big, shape = shape) { OidcLabel(oidc.name) }
             }
-        }
-        if (cfg?.local == true && cfg.registration) {
-            Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.no_account), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                TextButton(onRegister) { Text(stringResource(R.string.create_account)) }
+            if (!typing && cfg?.local == true && cfg.registration) {
+                Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.no_account), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    TextButton(onRegister) { Text(stringResource(R.string.create_account)) }
+                }
             }
-        }
-        Spacer(Modifier.height(16.dp))
-    }
+        },
+        // the keyboard takes its place
+        foot = { typing ->
+            if (!typing) ServerChip(found.url.removePrefix("https://")) { restoring = false; vm.probe.value = null; vm.clearLoginMessages() }
+        },
+    )
 
     if (forgot && found != null) {
         val canMail = cfg?.mail == true
@@ -225,13 +231,53 @@ private fun RegisterScreen(vm: MainViewModel, server: ServerProbe, onBack: () ->
     }
 }
 
+/** The server address first (board AndroidPremiumServer). */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Brand(modifier: Modifier = Modifier) {
-    Row(modifier, horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.primary), Alignment.Center) {
-            Ic(ic.check, tint = MaterialTheme.colorScheme.onPrimary, size = 22.dp)
-        }
-        Text("remio", style = MaterialTheme.typography.headlineSmall.copy(fontSize = 24.sp, fontWeight = FontWeight.Medium))
+private fun ServerStep(address: String, onChange: (String) -> Unit, failure: Throwable?, check: () -> Unit) {
+    var focused by remember { mutableStateOf(false) }
+    val uri = LocalUriHandler.current
+    LoginShell(
+        compact = (focused && WindowInsets.isImeVisible) || failure != null,
+        lower = true,
+        content = {
+            Title(stringResource(R.string.server_connect_title), stringResource(R.string.server_connect_text))
+            OutlinedTextField(
+                address, onChange, Modifier.fillMaxWidth().padding(top = 14.dp).onFocusChanged { focused = it.isFocused }, singleLine = true,
+                label = { Text(stringResource(R.string.server_address)) }, placeholder = { Text("https://remio.example.com") },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go),
+                keyboardActions = KeyboardActions(onGo = { check() }),
+                isError = failure != null,
+            )
+            Text(stringResource(R.string.server_note), Modifier.padding(start = 4.dp, top = 10.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            failure?.let { Message(stringResource(if (it is IllegalArgumentException) R.string.err_https else R.string.err_unreachable), ok = false) }
+            Button(check, Modifier.fillMaxWidth().padding(top = 14.dp).height(56.dp), enabled = address.isNotBlank(), shape = RoundedCornerShape(28.dp)) {
+                Text(stringResource(R.string.server_continue), style = MaterialTheme.typography.titleMedium)
+            }
+        },
+        foot = { typing ->
+            if (!typing) TextButton({ uri.openUri("https://github.com/lufigo/remio#readme") }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.server_help)) }
+        },
+    )
+}
+
+@Composable
+private fun Title(title: String, lead: String) {
+    Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineMedium)
+    Text(lead, Modifier.padding(top = 6.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+}
+
+@Composable
+private fun Message(text: String, ok: Boolean) {
+    val colors = MaterialTheme.colorScheme
+    val tint = if (ok) OkColor else colors.onErrorContainer
+    Row(
+        Modifier.fillMaxWidth().padding(top = 8.dp).background(if (ok) OkColor.copy(alpha = 0.14f) else colors.errorContainer, RoundedCornerShape(12.dp))
+            .padding(12.dp).semantics { liveRegion = LiveRegionMode.Polite },
+        horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Ic(if (ok) ic.check else ic.alert, tint = tint, size = 18.dp)
+        Text(text, color = tint, style = MaterialTheme.typography.bodyMedium)
     }
 }
 
@@ -254,10 +300,11 @@ private fun OidcLabel(name: String) {
 @Composable
 fun PasswordField(
     value: String, onChange: (String) -> Unit, label: String, modifier: Modifier = Modifier, ime: ImeAction = ImeAction.Done, onDone: () -> Unit = {},
+    isError: Boolean = false,
 ) {
     var shown by rememberSaveable { mutableStateOf(false) }
     OutlinedTextField(
-        value, onChange, modifier.fillMaxWidth().widthIn(max = 560.dp), singleLine = true, label = { Text(label) },
+        value, onChange, modifier.fillMaxWidth().widthIn(max = 560.dp), singleLine = true, label = { Text(label) }, isError = isError,
         visualTransformation = if (shown) VisualTransformation.None else PasswordVisualTransformation(),
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ime, autoCorrectEnabled = false),
         keyboardActions = KeyboardActions(onDone = { onDone() }),
