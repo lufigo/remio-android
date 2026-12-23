@@ -217,16 +217,11 @@ fun NotesScreen(vm: MainViewModel, initial: String = "", onBack: () -> Unit, onO
         val noteLink: (String) -> Unit = { push(Page.Note(it)) }
         Box(Modifier.padding(pad).consumeWindowInsets(pad).fillMaxSize().imePadding()) { // the keyboard pushes the comment box and the toolbar up
             when (val p = page) {
-                // wide screens: the tree stays on the left, the open note (or a hint) on the right
+                // wide screens: the open note sits beside the tree, which has the whole width until then
                 Page.Tree, is Page.Note -> if (bar) { if (p is Page.Note) NoteView(auth, store, p.id, lists, { listId, title -> vm.addTask(listId, title) }, noteLink) else treePane() }
-                else Row(Modifier.fillMaxSize()) {
-                    Box(Modifier.width(340.dp).fillMaxHeight()) { treePane() }
-                    androidx.compose.material3.VerticalDivider()
-                    Box(Modifier.weight(1f).fillMaxHeight()) {
-                        if (p is Page.Note) key(p.id) { NoteView(auth, store, p.id, lists, { listId, title -> vm.addTask(listId, title) }, noteLink) }
-                        else Text(stringResource(R.string.notes_pick), Modifier.align(Alignment.Center), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                }
+                else ResizablePanes(
+                    "notes", p is Page.Note, { total -> total - 340f }, { stack = listOf(Page.Tree) }, main = treePane,
+                ) { if (p is Page.Note) key(p.id) { NoteView(auth, store, p.id, lists, { listId, title -> vm.addTask(listId, title) }, noteLink) } }
                 Page.Trash -> TrashPage(store)
                 is Page.History -> HistoryPage(store.api, p.id, canEdit = t?.roleOf(p.id)?.let { it != "viewer" } == true, failed = { store.report(it) })
                 is Page.Share -> SharePage(store.api, auth.api, auth.serverUrl, p.collection, p.id, auth.userId, canManage = if (p.collection) t?.collection(p.id)?.isOwner == true else t?.roleOf(p.id)?.let { it != "viewer" } == true, failed = { store.report(it) })

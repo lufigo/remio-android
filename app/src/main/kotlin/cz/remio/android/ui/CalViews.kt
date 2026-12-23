@@ -515,24 +515,29 @@ private fun DayEvent(o: Occ, modifier: Modifier, h: Dp, onOpen: (Occ) -> Unit, o
     }
 }
 
-/** Month view: the weeks of a month with the names of what is on; a day opens in the day view. Months follow the finger too (D-102). */
+/**
+ * Month view: the weeks of a month with the names of what is on. A tap on a day starts a new event at nine, a tap on its number
+ * opens the day, a tap on an event or task opens that. Months follow the finger too (D-102).
+ */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun CalMonth(d: CalData, selected: LocalDate, onSelect: (LocalDate) -> Unit, onOpenDay: (LocalDate) -> Unit) {
+fun CalMonth(d: CalData, selected: LocalDate, onSelect: (LocalDate) -> Unit, onOpenDay: (LocalDate) -> Unit, hooks: GridHooks) {
     val base = YearMonth.now()
     val pager = rememberPagerState(MID + ChronoUnit.MONTHS.between(base, YearMonth.from(selected)).toInt()) { PAGES }
     fun monthOf(p: Int) = base.plusMonths((p - MID).toLong())
     LaunchedEffect(pager) { snapshotFlow { pager.settledPage }.collect { p -> if (YearMonth.from(selected) != monthOf(p)) onSelect(monthOf(p).atDay(1)) } }
     LaunchedEffect(selected) { val p = MID + ChronoUnit.MONTHS.between(base, YearMonth.from(selected)).toInt(); if (p != pager.currentPage) pager.scrollToPage(p) }
-    HorizontalPager(pager, Modifier.fillMaxSize(), key = { it }) { page -> MonthGrid(d, monthOf(page), onOpenDay) }
+    HorizontalPager(pager, Modifier.fillMaxSize(), key = { it }) { page -> MonthGrid(d, monthOf(page), onOpenDay, hooks) }
 }
 
 private val DAY_HEAD = 30.dp
 private val LINE = 17.dp
 
 @Composable
-private fun MonthGrid(d: CalData, month: YearMonth, onOpenDay: (LocalDate) -> Unit) {
+private fun MonthGrid(d: CalData, month: YearMonth, onOpenDay: (LocalDate) -> Unit, hooks: GridHooks) {
     val scheme = MaterialTheme.colorScheme
+    val newLabel = stringResource(R.string.cal_new_event)
+    val dayLabel = stringResource(R.string.cal_day)
     val start = weekStart(month.atDay(1))
     val weeks = ((ChronoUnit.DAYS.between(start, month.atEndOfMonth()) + 7) / 7).toInt()
     val occ by rememberOccurrences(d, start, start.plusDays(weeks * 7L))
@@ -562,26 +567,29 @@ private fun MonthGrid(d: CalData, month: YearMonth, onOpenDay: (LocalDate) -> Un
                         val shown = if (total > lines) lines - 1 else total
                         val out = YearMonth.from(day) != month
                         val weekend = day.dayOfWeek == java.time.DayOfWeek.SATURDAY || day.dayOfWeek == java.time.DayOfWeek.SUNDAY
-                        Column(Modifier.weight(1f).fillMaxHeight().background(if (weekend) scheme.surfaceContainerLow else scheme.surface).clickable { onOpenDay(day) }.clipToBounds()) {
-                            Box(Modifier.align(Alignment.CenterHorizontally).padding(top = 3.dp, bottom = 3.dp).size(24.dp).clip(CircleShape).then(if (day == today) Modifier.background(CalendarColor) else Modifier), contentAlignment = Alignment.Center) {
-                                Text(day.dayOfMonth.toString(), style = MaterialTheme.typography.labelLarge, color = when { day == today -> Color.White; out -> scheme.onSurfaceVariant.copy(alpha = .5f); else -> scheme.onSurface })
+                        Column(Modifier.weight(1f).fillMaxHeight().background(if (weekend) scheme.surfaceContainerLow else scheme.surface).clickable(onClickLabel = newLabel) { hooks.new(day, 9 * 60) }.clipToBounds()) {
+                            // the whole strip of the number opens the day: the circle alone is too small to hit
+                            Box(Modifier.fillMaxWidth().height(DAY_HEAD).clickable(onClickLabel = dayLabel) { onOpenDay(day) }, contentAlignment = Alignment.Center) {
+                                Box(Modifier.size(24.dp).clip(CircleShape).then(if (day == today) Modifier.background(CalendarColor) else Modifier), contentAlignment = Alignment.Center) {
+                                    Text(day.dayOfMonth.toString(), style = MaterialTheme.typography.labelLarge, color = when { day == today -> Color.White; out -> scheme.onSurfaceVariant.copy(alpha = .5f); else -> scheme.onSurface })
+                                }
                             }
                             for (o in list.take(shown)) {
                                 val c = calColor(o.ev.color ?: o.cal.color)
-                                Row(Modifier.fillMaxWidth().height(LINE).padding(start = 1.dp, end = 1.dp, bottom = 1.dp).clip(RoundedCornerShape(4.dp)).background(if (o.allDay) androidx.compose.ui.graphics.lerp(scheme.surface, c, .2f) else Color.Transparent), verticalAlignment = Alignment.CenterVertically) {
+                                Row(Modifier.fillMaxWidth().height(LINE).padding(start = 1.dp, end = 1.dp, bottom = 1.dp).clip(RoundedCornerShape(4.dp)).background(if (o.allDay) androidx.compose.ui.graphics.lerp(scheme.surface, c, .2f) else Color.Transparent).then(if (hooks.selected == eventDest(o)) Modifier.border(1.dp, c, RoundedCornerShape(4.dp)) else Modifier).clickable { hooks.open(o) }, verticalAlignment = Alignment.CenterVertically) {
                                     if (!o.allDay) Box(Modifier.width(2.dp).height(12.dp).background(c))
                                     Text(occTitle(o), Modifier.padding(start = 2.dp), style = MaterialTheme.typography.labelSmall, fontWeight = if (o.allDay) FontWeight.Bold else null, maxLines = 1, softWrap = false, overflow = TextOverflow.Clip)
                                 }
                             }
                             for (t in dayTasks.take(maxOf(0, shown - list.size))) {
                                 val done = t.task.completedAt != null
-                                Row(Modifier.fillMaxWidth().height(LINE).padding(start = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Row(Modifier.fillMaxWidth().height(LINE).clickable { hooks.tasks.open(t.task) }.padding(start = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                                     Box(Modifier.size(7.dp).clip(CircleShape).border(1.dp, taskColor(t), CircleShape).then(if (done) Modifier.background(taskColor(t)) else Modifier))
                                     Text(t.task.title, Modifier.padding(start = 2.dp), style = MaterialTheme.typography.labelSmall, maxLines = 1, softWrap = false, overflow = TextOverflow.Clip,
                                         textDecoration = if (done) TextDecoration.LineThrough else null, color = scheme.onSurfaceVariant)
                                 }
                             }
-                            if (total > shown) Text(pluralStringResource(R.plurals.cal_more, total - shown, total - shown), Modifier.padding(start = 3.dp), style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant, maxLines = 1, softWrap = false)
+                            if (total > shown) Text(pluralStringResource(R.plurals.cal_more, total - shown, total - shown), Modifier.fillMaxWidth().clickable { onOpenDay(day) }.padding(start = 3.dp), style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant, maxLines = 1, softWrap = false)
                         }
                         if (i < 6) Box(Modifier.width(1.dp).fillMaxHeight().background(line))
                     }

@@ -4,6 +4,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -48,14 +50,23 @@ fun CalTopBar(tab: CalTab, day: LocalDate, waiting: Boolean, onModule: (Module) 
         narrow -> day.format(DateTimeFormatter.ofPattern("LLL yyyy", locale)).replaceFirstChar { it.titlecase(locale) }
         else -> monthTitle(day)
     }
-    Row(Modifier.fillMaxWidth().height(64.dp).padding(start = 12.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        ModuleChip(Module.CALENDAR, onModule)
-        Text(title, Modifier.weight(1f).padding(start = 10.dp), style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        IconButton(onToday, Modifier.size(40.dp)) { Ic(R.drawable.ic_calendar_event, description = stringResource(R.string.today)) }
-        IconButton(onSearch, Modifier.size(40.dp)) { Ic(ic.search, description = stringResource(R.string.search)) }
-        IconButton(onCalendars, Modifier.size(40.dp)) {
-            // invitations waiting for an answer live in the panel behind this button
-            BadgedBox({ if (waiting) Badge(Modifier.size(8.dp)) }) { Ic(R.drawable.ic_eye, description = stringResource(R.string.cal_calendars)) }
+    // beside a widened detail pane there is no room for the month next to the chip, so it gets its own line
+    val wide = LocalConfiguration.current.screenWidthDp >= 600
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val squeezed = wide && maxWidth < 360.dp
+        Column {
+            Row(Modifier.fillMaxWidth().height(64.dp).padding(start = 12.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                ModuleChip(Module.CALENDAR, onModule)
+                if (squeezed) Spacer(Modifier.weight(1f))
+                else Text(title, Modifier.weight(1f).padding(start = 10.dp), style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                IconButton(onToday, Modifier.size(40.dp)) { Ic(R.drawable.ic_calendar_event, description = stringResource(R.string.today)) }
+                IconButton(onSearch, Modifier.size(40.dp)) { Ic(ic.search, description = stringResource(R.string.search)) }
+                IconButton(onCalendars, Modifier.size(40.dp)) {
+                    // invitations waiting for an answer live in the panel behind this button
+                    BadgedBox({ if (waiting) Badge(Modifier.size(8.dp)) }) { Ic(R.drawable.ic_eye, description = stringResource(R.string.cal_calendars)) }
+                }
+            }
+            if (squeezed) Text(title, Modifier.padding(start = 16.dp, bottom = 8.dp), style = MaterialTheme.typography.titleMedium, maxLines = 1)
         }
     }
 }

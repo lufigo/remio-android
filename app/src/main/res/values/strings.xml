@@ -140,7 +140,6 @@
     <string name="restore">Restore</string>
     <string name="load_older">Load older completed</string>
     <string name="task_hint_smart">Add a task, e.g. tomorrow at 9 call mum #family</string>
-    <string name="select_task">Select a task</string>
     <string name="search">Search</string>
     <string name="search_hint">Search tasks, notes and events…</string>
     <string name="scope_open">Open</string>
@@ -370,7 +369,6 @@
     <string name="notes_shared_empty">Nothing shared with you yet</string>
     <string name="notes_ph_text">Type here…</string>
     <string name="quick_first_list">Create the list “%1$s”</string>
-    <string name="notes_pick">Pick a note</string>
     <string name="auth_email">Email</string>
     <string name="auth_password">Password</string>
     <string name="auth_show_password">Show password</string>
@@ -473,7 +471,6 @@
     <string name="cal_this_one">Just this one</string>
     <string name="cal_following">This and following</string>
     <string name="cal_all">All events</string>
-    <string name="cal_select_event">Select an event</string>
     <string name="cal_event_deleted">Event deleted</string>
     <string name="cal_event_gone">This event no longer exists.</string>
     <string name="cal_travel_n">%d min travel time</string>
@@ -892,4 +889,7 @@
     <string name="server_continue">Continue</string>
     <string name="server_help">No server? How to install one</string>
     <string name="server_change">Change</string>
+    <string name="pane_resize">Resize panel</string>
+    <string name="pane_wider">Wider panel</string>
+    <string name="pane_narrower">Narrower panel</string>
 </resources>

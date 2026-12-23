@@ -140,7 +140,6 @@
     <string name="restore">Obnovit</string>
     <string name="load_older">Načíst starší vyřízené</string>
     <string name="task_hint_smart">Přidat úkol, třeba zítra v 9 zavolat mámě #rodina</string>
-    <string name="select_task">Vyber úkol</string>
     <string name="search">Hledat</string>
     <string name="search_hint">Hledat v úkolech, poznámkách a událostech…</string>
     <string name="scope_open">Otevřené</string>
@@ -370,7 +369,6 @@
     <string name="notes_shared_empty">Zatím nic nesdíleno</string>
     <string name="notes_ph_text">Pište…</string>
     <string name="quick_first_list">Vytvořit seznam „%1$s“</string>
-    <string name="notes_pick">Vyberte poznámku</string>
     <string name="auth_email">E-mail</string>
     <string name="auth_password">Heslo</string>
     <string name="auth_show_password">Zobrazit heslo</string>
@@ -473,7 +471,6 @@
     <string name="cal_this_one">Jen tato</string>
     <string name="cal_following">Tato a další</string>
     <string name="cal_all">Celá série</string>
-    <string name="cal_select_event">Vyberte událost</string>
     <string name="cal_event_deleted">Událost smazána</string>
     <string name="cal_event_gone">Tato událost už neexistuje.</string>
     <string name="cal_travel_n">%d min na cestu</string>
@@ -892,4 +889,7 @@
     <string name="server_continue">Pokračovat</string>
     <string name="server_help">Nemáš server? Jak si ho nainstalovat</string>
     <string name="server_change">Změnit</string>
+    <string name="pane_resize">Změnit šířku panelu</string>
+    <string name="pane_wider">Rozšířit panel</string>
+    <string name="pane_narrower">Zúžit panel</string>
 </resources>
