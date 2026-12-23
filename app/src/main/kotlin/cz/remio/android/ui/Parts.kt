@@ -31,11 +31,15 @@ import cz.remio.core.model.TablerIndex
 
 /** `.sl`: a blue section label, aligned to the bottom of a 44 dp (or [height]) band. */
 @Composable
-fun SectionLabel(text: String, modifier: Modifier = Modifier, height: Dp = 44.dp, bottom: Dp = 8.dp) {
+fun SectionLabel(text: String, modifier: Modifier = Modifier, height: Dp = 44.dp, bottom: Dp = 8.dp, color: Color = MaterialTheme.colorScheme.primary) {
     Box(modifier.fillMaxWidth().height(height).padding(start = 16.dp, end = 16.dp, bottom = bottom), Alignment.BottomStart) {
-        Text(text, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+        Text(text, style = MaterialTheme.typography.labelLarge, color = color)
     }
 }
+
+/** `.gh`: the grey group heading of the calendar screens. */
+@Composable
+fun CalLabel(text: String) = SectionLabel(text, Modifier.padding(start = 8.dp), height = 32.dp, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
 /** `.grp-h`: a small grey group header inside a task list. */
 @Composable

@@ -622,7 +622,7 @@ private fun YearGrid(d: CalData, year: Int, onOpenMonth: (YearMonth) -> Unit) {
                 val name = month.month.getDisplayName(java.time.format.TextStyle.FULL_STANDALONE, locale).replaceFirstChar { it.titlecase(locale) }
                 val offset = ((month.atDay(1).dayOfWeek.value - firstDayOfWeek() + 7) % 7)
                 Column(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).clickable(onClickLabel = name) { onOpenMonth(month) }.padding(horizontal = 4.dp, vertical = 8.dp)) {
-                    Text(name, Modifier.padding(start = 2.dp, bottom = 4.dp), style = MaterialTheme.typography.titleSmall, color = if (month == YearMonth.from(today)) CalendarColor else scheme.onSurface, maxLines = 1)
+                    Text(name, Modifier.padding(start = 2.dp, bottom = 4.dp), style = MaterialTheme.typography.titleSmall, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, color = if (month == YearMonth.from(today)) CalendarColor else scheme.onSurface, maxLines = 1)
                     for (w in 0 until 6) Row(Modifier.fillMaxWidth()) {
                         for (i in 0 until 7) {
                             val n = w * 7 + i - offset + 1

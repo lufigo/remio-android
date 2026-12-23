@@ -1,5 +1,8 @@
 package cz.remio.android.ui
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.ButtonDefaults
@@ -290,7 +293,7 @@ fun BookingsScreen(d: CalData, cvm: CalendarViewModel, onClose: () -> Unit) {
                 OutlinedButton({ scope.launch { val r = cvm.answerHost(t.id, false, null); if (r is Result.Err) toast(ctx, bkErr(r.code)); reload++ } }) { Text(stringResource(R.string.bk_refuse)) }
             }
         }
-        SectionLabel(stringResource(R.string.bk_types))
+        CalLabel(stringResource(R.string.bk_types))
         val shown = types.orEmpty().filter { t -> t.mine || t.hosts.any { it.userId == d.userId && it.status == "accepted" } }
         if (types != null && shown.isEmpty()) Note(stringResource(R.string.bk_no_types))
         for (t in shown) BkCard(onClick = if (t.mine) ({ BookingNav.open(BookingNav.Type(t.id)) }) else null) {
@@ -321,7 +324,7 @@ fun BookingsScreen(d: CalData, cvm: CalendarViewModel, onClose: () -> Unit) {
             }
             if (!t.mine) TextButton({ scope.launch { val r = cvm.answerHost(t.id, false, null); if (r is Result.Err) toast(ctx, bkErr(r.code)); reload++ } }) { Text(stringResource(R.string.bk_leave)) }
         }
-        SectionLabel(stringResource(R.string.bk_upcoming))
+        CalLabel(stringResource(R.string.bk_upcoming))
         if (upcoming.isEmpty()) Note(stringResource(R.string.bk_no_upcoming))
         else Grp {
             upcoming.forEachIndexed { i, b ->
@@ -334,7 +337,7 @@ fun BookingsScreen(d: CalData, cvm: CalendarViewModel, onClose: () -> Unit) {
         val p = past
         if (p == null) TextButton({ scope.launch { (cvm.bookings("past") as? Result.Ok)?.let { past = it.v } } }, Modifier.padding(horizontal = 16.dp)) { Text(stringResource(R.string.bk_show_past)) }
         else {
-            SectionLabel(stringResource(R.string.bk_past))
+            CalLabel(stringResource(R.string.bk_past))
             if (p.isEmpty()) Note(stringResource(R.string.bk_no_past))
             else Grp {
                 p.forEachIndexed { i, b ->
@@ -398,6 +401,13 @@ fun CalendarPickDialog(d: CalData, title: String, onDismiss: () -> Unit, onPick:
 /** "09:00" from the server in the device's own time format. */
 private fun hhmm(v: String) = runCatching { LocalTime.parse(v).let { hm(it.hour * 60 + it.minute) } }.getOrDefault(v)
 
+/** `.chipb`: a time that opens the picker. */
+@Composable
+private fun TimeChip(text: String, onClick: () -> Unit) =
+    androidx.compose.material3.Surface(onClick, shape = RoundedCornerShape(8.dp), color = MaterialTheme.colorScheme.surfaceContainerHighest) {
+        Text(text, Modifier.padding(horizontal = 12.dp, vertical = 8.dp), style = MaterialTheme.typography.bodyLarge)
+    }
+
 val DEFAULT_HOURS: WeekHours = (1..5).associate { it.toString() to listOf(listOf("09:00", "17:00")) }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -423,48 +433,56 @@ fun FreeTimeScreen(d: CalData, cvm: CalendarViewModel, onClose: () -> Unit) {
         error?.let { Note(stringResource(it)) }
         val v = a ?: return@BkPage
         Grp { Fr(title = stringResource(R.string.bk_free_on), sub = stringResource(R.string.bk_free_on_hint), subColor = onSv) { Switch(v.enabled, { save(v.copy(enabled = it)) }) } }
-        SectionLabel(stringResource(R.string.bk_counted))
+        CalLabel(stringResource(R.string.bk_counted))
         Grp {
             d.calendars.filter { it.kind != "holidays" }.forEachIndexed { i, c ->
                 if (i > 0) GrpDivider()
                 val on = c.id in v.calendarIds
-                Fr(title = c.name, sub = if (c.role != Role.OWNER) stringResource(R.string.cal_shared) else null, subColor = onSv, leading = {
-                    Box(Modifier.size(12.dp).clip(CircleShape).background(calColor(c.color)))
-                }) { Switch(on, { save(v.copy(calendarIds = if (it) (v.calendarIds + c.id).distinct() else v.calendarIds - c.id)) }, enabled = v.enabled) }
+                val set = { it: Boolean -> save(v.copy(calendarIds = if (it) (v.calendarIds + c.id).distinct() else v.calendarIds - c.id)) }
+                Fr(title = c.name, sub = if (c.role != Role.OWNER) stringResource(R.string.cal_shared) else null, subColor = onSv,
+                    onClick = if (v.enabled) ({ set(!on) }) else null) {
+                    Checkbox(on, if (v.enabled) set else null, enabled = v.enabled,
+                        colors = CheckboxDefaults.colors(checkedColor = calColor(c.color), uncheckedColor = calColor(c.color)))
+                }
             }
         }
         Note(stringResource(if (v.enabled) R.string.bk_counted_hint else R.string.bk_counted_off))
-        SectionLabel(stringResource(R.string.bk_who_sees))
         Grp {
-            for ((i, vis) in listOf("nobody" to R.string.bk_vis_nobody, "instance" to R.string.bk_vis_instance).withIndex()) {
-                if (i > 0) GrpDivider()
-                val enabled = v.enabled && v.freeBusyAllowed
-                Fr(title = stringResource(vis.second), onClick = if (enabled) ({ save(v.copy(visibility = vis.first)) }) else null,
-                    titleColor = if (enabled) androidx.compose.ui.graphics.Color.Unspecified else onSv) {
-                    RadioButton(v.visibility == vis.first, if (enabled) ({ save(v.copy(visibility = vis.first)) }) else null, enabled = enabled)
+            var pick by remember { mutableStateOf(false) }
+            val enabled = v.enabled && v.freeBusyAllowed
+            val options = listOf("nobody" to R.string.bk_vis_nobody, "instance" to R.string.bk_vis_instance)
+            Fr(ic.eye, stringResource(R.string.bk_who_sees), subColor = onSv, onClick = if (enabled) ({ pick = true }) else null) {
+                Box {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        val tint = if (enabled) MaterialTheme.colorScheme.primary else onSv
+                        Text(stringResource(if (v.visibility == "instance") R.string.bk_vis_instance_short else R.string.bk_vis_nobody), color = tint, style = MaterialTheme.typography.labelLarge)
+                        Ic(ic.chevronDown, size = 18.dp, tint = tint)
+                    }
+                    DropdownMenu(pick, { pick = false }) {
+                        for ((vis, label) in options) DropdownMenuItem({ Text(stringResource(label)) }, { pick = false; save(v.copy(visibility = vis)) })
+                    }
                 }
             }
         }
         Note(stringResource(if (v.freeBusyAllowed) R.string.bk_who_sees_hint else R.string.bk_free_busy_off))
-        SectionLabel(stringResource(R.string.bk_hours))
+        CalLabel(stringResource(R.string.bk_hours))
         Grp {
             for (day in 1..7) {
                 if (day > 1) GrpDivider()
                 val key = day.toString()
                 val r = v.hours[key].orEmpty()
                 val name = java.time.DayOfWeek.of(day).getDisplayName(java.time.format.TextStyle.FULL_STANDALONE, androidx.compose.ui.platform.LocalConfiguration.current.locales[0]).replaceFirstChar { it.titlecase() }
-                Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(start = 4.dp, end = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Checkbox(r.isNotEmpty(), { on ->
-                        val h = v.hours.toMutableMap(); if (on) h[key] = DEFAULT_HOURS.getValue("1") else h.remove(key); save(v.copy(hours = h))
-                    })
-                    Text(name, Modifier.weight(1f))
+                Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(name, Modifier.weight(1f), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                     if (r.isEmpty()) Text(stringResource(R.string.bk_day_off), color = onSv)
                     else {
-                        TextButton({ editing = key to 0 }) { Text(hhmm(r[0][0])) }
-                        Text("–", color = onSv)
-                        TextButton({ editing = key to 1 }) { Text(hhmm(r[0][1])) }
                         if (r.size > 1) Text("+${r.size - 1}", color = onSv, style = MaterialTheme.typography.bodySmall)
+                        TimeChip(hhmm(r[0][0])) { editing = key to 0 }
+                        TimeChip(hhmm(r[0][1])) { editing = key to 1 }
                     }
+                    Switch(r.isNotEmpty(), { on ->
+                        val h = v.hours.toMutableMap(); if (on) h[key] = DEFAULT_HOURS.getValue("1") else h.remove(key); save(v.copy(hours = h))
+                    }, Modifier.semantics { contentDescription = name })
                 }
             }
             GrpDivider()

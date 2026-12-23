@@ -1,5 +1,9 @@
 package cz.remio.android.ui
 
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.BottomSheetDefaults
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import java.time.ZoneId
@@ -256,7 +260,7 @@ fun CalendarsPanel(d: CalData, cvm: CalendarViewModel, open: Boolean, onClose: (
     val scheme = MaterialTheme.colorScheme
     BackHandler(open, onClose)
     val deletedMsg = stringResource(R.string.cal_deleted)
-    var edit by remember { mutableStateOf<CalendarT?>(null) }
+    var edit by remember { mutableStateOf<String?>(null) }
     var creating by remember { mutableStateOf(false) }
     var addSheet by remember { mutableStateOf(false) }
     var adding by remember { mutableStateOf<AddKind?>(null) }
@@ -274,9 +278,9 @@ fun CalendarsPanel(d: CalData, cvm: CalendarViewModel, open: Boolean, onClose: (
                 PendingInvites(d) { onClose(); onOpen(it) }
                 val (mine, shared) = d.calendars.partition { it.role == Role.OWNER }
                 if (mine.isNotEmpty()) PanelLabel(stringResource(R.string.cal_my))
-                for (c in mine) CalRow(c, cvm, { share(c) }, { edit = c }) { cvm.deleteCalendar(c); notify(deletedMsg.replace("%s", c.name)) { cvm.restoreCalendar(c) } }
+                for (c in mine) CalRow(c, cvm) { edit = c.id }
                 if (shared.isNotEmpty()) PanelLabel(stringResource(R.string.cal_shared))
-                for (c in shared) CalRow(c, cvm, { share(c) }, null, null)
+                for (c in shared) CalRow(c, cvm) { edit = c.id }
                 // tasks as a layer (D-094): per list, on this device only
                 if (d.lists.isNotEmpty()) {
                     PanelLabel(stringResource(R.string.cal_tasks))
@@ -305,9 +309,12 @@ fun CalendarsPanel(d: CalData, cvm: CalendarViewModel, open: Boolean, onClose: (
         onDismiss = { addSheet = false }, onNew = { addSheet = false; creating = true },
         onKind = { addSheet = false; adding = it }, onImport = { addSheet = false; onClose(); importIcs() },
     )
-    adding?.let { k -> AddCalendarDialog(k, cvm, { adding = null }) { id -> adding = null; onClose(); onOpen("calshare:$id") } }
-    if (creating) CalendarDialog(null, cvm.nextColor(), { creating = false }) { n, c -> cvm.createCalendar(n, c); creating = false }
-    edit?.let { c -> CalendarDialog(c, c.color, { edit = null }) { n, col -> cvm.updateCalendar(c, n, col); edit = null } }
+    adding?.let { k -> AddCalendarDialog(k, cvm, { adding = null }, onBack = { adding = null; addSheet = true }) { id -> adding = null; onClose(); onOpen("calshare:$id") } }
+    if (creating) NewCalendarSheet(cvm.nextColor(), { creating = false }, { creating = false; addSheet = true }) { n, c, t, a -> cvm.createCalendar(n, c, t, a); creating = false }
+    edit?.let { id -> d.calMap[id] }?.let { c ->
+        CalSettingsSheet(c, cvm, onDismiss = { edit = null }, onShare = { edit = null; share(c) },
+            onDelete = { edit = null; cvm.deleteCalendar(c); notify(deletedMsg.replace("%s", c.name)) { cvm.restoreCalendar(c) } })
+    }
 }
 
 /** The ways to add a calendar. */
@@ -320,9 +327,9 @@ private fun AddCalendarSheet(onDismiss: () -> Unit, onNew: () -> Unit, onKind: (
             val rows = listOf<Triple<Int, Pair<Int, Int>, () -> Unit>>(
                 Triple(ic.plus, R.string.cal_new_calendar to R.string.cal_add_new_hint, onNew),
                 Triple(R.drawable.ic_world, R.string.cal_add_sub to R.string.cal_add_sub_hint, { onKind(AddKind.SUBSCRIPTION) }),
-                Triple(R.drawable.ic_calendar_event, R.string.cal_add_holidays to R.string.cal_add_holidays_hint, { onKind(AddKind.HOLIDAYS) }),
+                Triple(R.drawable.ic_gift, R.string.cal_add_holidays to R.string.cal_add_holidays_hint, { onKind(AddKind.HOLIDAYS) }),
                 Triple(R.drawable.ic_server, R.string.cal_add_caldav to R.string.cal_add_caldav_hint, { onKind(AddKind.CALDAV) }),
-                Triple(ic.upload, R.string.cal_import to R.string.cal_add_file_hint, onImport),
+                Triple(R.drawable.ic_file, R.string.cal_add_file to R.string.cal_add_file_hint, onImport),
             )
             rows.forEachIndexed { i, (icon, text, pick) ->
                 if (i > 0) GrpDivider()
@@ -333,12 +340,11 @@ private fun AddCalendarSheet(onDismiss: () -> Unit, onNew: () -> Unit, onKind: (
 }
 
 @Composable
-private fun PanelLabel(text: String) = Text(text, Modifier.padding(start = 28.dp, top = 12.dp, bottom = 4.dp), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+private fun PanelLabel(text: String) = Text(text, Modifier.padding(start = 28.dp, top = 12.dp, bottom = 4.dp), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
 
 @Composable
-private fun CalRow(c: CalendarT, cvm: CalendarViewModel, onShare: () -> Unit, onEdit: (() -> Unit)?, onDelete: (() -> Unit)?) {
+private fun CalRow(c: CalendarT, cvm: CalendarViewModel, onSettings: () -> Unit) {
     val color = calColor(c.color)
-    var menu by remember { mutableStateOf(false) }
     Row(Modifier.fillMaxWidth().height(56.dp).clickable { cvm.setHidden(c, !c.hidden) }.padding(start = 16.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Checkbox(!c.hidden, { cvm.setHidden(c, !it) }, colors = CheckboxDefaults.colors(checkedColor = color, uncheckedColor = color))
         Text(c.name, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -350,14 +356,7 @@ private fun CalRow(c: CalendarT, cvm: CalendarViewModel, onShare: () -> Unit, on
             Role.READ -> RolePill(stringResource(R.string.cal_role_read))
             else -> {}
         }
-        Box {
-            IconButton({ menu = true }) { Ic(ic.dots, description = stringResource(R.string.more)) }
-            DropdownMenu(menu, { menu = false }) {
-                DropdownMenuItem({ Text(stringResource(R.string.cal_sharing_settings)) }, { menu = false; onShare() }, leadingIcon = { Ic(ic.users) })
-                if (onEdit != null) DropdownMenuItem({ Text(stringResource(R.string.edit)) }, { menu = false; onEdit() }, leadingIcon = { Ic(ic.edit) })
-                if (onDelete != null && c.kind != "default") DropdownMenuItem({ Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error) }, { menu = false; onDelete() }, leadingIcon = { Ic(ic.trash, tint = MaterialTheme.colorScheme.error) })
-            }
-        }
+        IconButton(onSettings) { Ic(ic.dots, description = stringResource(R.string.cal_sharing_settings)) }
     }
 }
 
@@ -367,12 +366,15 @@ private fun RolePill(text: String) = Text(text, Modifier.padding(horizontal = 4.
 /** A form in a bottom sheet: a cross, the title and the action on top. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun FormSheet(title: String, onDismiss: () -> Unit, action: @Composable () -> Unit, content: @Composable ColumnScope.() -> Unit) {
-    ModalBottomSheet(onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        Column(Modifier.fillMaxWidth().navigationBarsPadding().imePadding()) {
+fun FormSheet(title: String, onDismiss: () -> Unit, action: @Composable () -> Unit, full: Boolean = false, onBack: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
+    ModalBottomSheet(
+        onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = if (full) MaterialTheme.colorScheme.surface else BottomSheetDefaults.ContainerColor,
+    ) {
+        Column(Modifier.fillMaxWidth().then(if (full) Modifier.fillMaxHeight() else Modifier).navigationBarsPadding().imePadding()) {
             Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onDismiss) { Ic(ic.x, description = stringResource(R.string.cancel)) }
-                Text(title, Modifier.weight(1f).padding(start = 4.dp, end = 8.dp), style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                IconButton(onBack ?: onDismiss) { Ic(if (onBack != null) ic.back else ic.x, description = stringResource(if (onBack != null) R.string.back else R.string.cancel)) }
+                Text(title, Modifier.weight(1f).padding(start = 4.dp, end = 8.dp), style = MaterialTheme.typography.titleLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 action()
             }
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp), content = content)
@@ -396,35 +398,57 @@ fun ColorSwatches(selected: String, onPick: (String) -> Unit) {
     }
 }
 
+/** A new calendar, with the alerts its new events start with (D-092). */
 @Composable
-fun CalendarDialog(c: CalendarT?, initialColor: String, onDismiss: () -> Unit, onSave: (String, String) -> Unit) {
-    var name by remember { mutableStateOf(c?.name.orEmpty()) }
+fun NewCalendarSheet(initialColor: String, onDismiss: () -> Unit, onBack: () -> Unit, onSave: (String, String, Int?, Int?) -> Unit) {
+    val ctx = LocalContext.current
+    var name by remember { mutableStateOf("") }
     var color by remember { mutableStateOf(initialColor) }
+    var timed by remember { mutableStateOf<Int?>(-15) }
+    var allDay by remember { mutableStateOf<Int?>(null) }
     FormSheet(
-        stringResource(if (c == null) R.string.cal_new_calendar else R.string.cal_edit_calendar), onDismiss,
-        action = { Button({ onSave(name, color) }, enabled = name.isNotBlank()) { Text(stringResource(if (c == null) R.string.cal_create else R.string.save)) } },
+        stringResource(R.string.cal_new_calendar), onDismiss, full = true, onBack = onBack,
+        action = { Button({ onSave(name, color, timed, allDay) }, enabled = name.isNotBlank()) { Text(stringResource(R.string.cal_create)) } },
     ) {
         OutlinedTextField(name, { name = it.take(200) }, label = { Text(stringResource(R.string.cal_name)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
         ColorSwatches(color) { color = it }
+        CalLabel(stringResource(R.string.cal_defaults_head))
+        Grp(bleed()) {
+            PickRow(stringResource(R.string.cal_reminder), timed, listOf<Int?>(null) + TIMED_ALARMS, { m -> m?.let { alarmLabel(ctx, it, false) } ?: ctx.getString(R.string.cal_none) }, ic.bell) { timed = it }
+            GrpDivider()
+            PickRow(stringResource(R.string.cal_all_day_events), allDay, listOf<Int?>(null) + ALL_DAY_ALARMS, { m -> m?.let { alarmLabel(ctx, it, true) } ?: ctx.getString(R.string.cal_none) }, ic.cal) { allDay = it }
+        }
     }
 }
 
-/** The scope question of a series (D-103): a bottom sheet, "Just this one" first and filled, nothing risky preselected. */
-@OptIn(ExperimentalMaterial3Api::class)
+/** Groups carry their own side margin: inside a sheet, which already pads by 16 dp, they reach out to it. */
+fun bleed(): Modifier = Modifier.layout { m, c ->
+    val extra = 16.dp.roundToPx()
+    val p = m.measure(c.copy(minWidth = c.maxWidth + 2 * extra, maxWidth = c.maxWidth + 2 * extra))
+    layout(c.maxWidth, p.height) { p.place(-extra, 0) }
+}
+
+/** The scope question of a series (D-103): a dialog with "Just this one" preselected, nothing risky by default. */
 @Composable
-fun SeriesSheet(cvm: CalendarViewModel) {
+fun SeriesDialog(cvm: CalendarViewModel) {
     val a = cvm.ask.collectAsStateWithLifecycle().value ?: return
-    ModalBottomSheet({ cvm.answer(null) }) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(stringResource(R.string.cal_series_title), style = MaterialTheme.typography.titleLarge)
-            Text(stringResource(if (a.delete) R.string.cal_series_delete else R.string.cal_series_edit), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Spacer(Modifier.height(8.dp))
-            Button({ cvm.answer(Scope.THIS) }, Modifier.fillMaxWidth().height(48.dp)) { Text(stringResource(R.string.cal_this_one)) }
-            OutlinedButton({ cvm.answer(Scope.FOLLOWING) }, Modifier.fillMaxWidth().height(48.dp)) { Text(stringResource(R.string.cal_following)) }
-            OutlinedButton({ cvm.answer(Scope.ALL) }, Modifier.fillMaxWidth().height(48.dp)) { Text(stringResource(R.string.cal_all)) }
-            TextButton({ cvm.answer(null) }, Modifier.fillMaxWidth().height(48.dp)) { Text(stringResource(R.string.cancel)) }
-        }
-    }
+    var scope by remember(a) { mutableStateOf(Scope.THIS) }
+    AlertDialog(
+        { cvm.answer(null) },
+        title = { Text(stringResource(if (a.delete) R.string.cal_series_delete_title else R.string.cal_series_title)) },
+        text = {
+            Column(Modifier.selectableGroup()) {
+                for ((value, label) in listOf(Scope.THIS to R.string.cal_this_one, Scope.FOLLOWING to R.string.cal_following, Scope.ALL to R.string.cal_all)) {
+                    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).selectable(scope == value, role = androidx.compose.ui.semantics.Role.RadioButton) { scope = value }, verticalAlignment = Alignment.CenterVertically) {
+                        RadioButton(scope == value, null)
+                        Text(stringResource(label), Modifier.padding(start = 16.dp), style = MaterialTheme.typography.bodyLarge)
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton({ cvm.answer(scope) }) { Text(stringResource(if (a.delete) R.string.delete else R.string.save)) } },
+        dismissButton = { TextButton({ cvm.answer(null) }) { Text(stringResource(R.string.cancel)) } },
+    )
 }
 
 /** Fold inside and tablets (D-099): the calendar and the open event side by side. */

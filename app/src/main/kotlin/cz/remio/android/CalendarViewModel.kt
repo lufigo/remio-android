@@ -188,6 +188,21 @@ class CalendarViewModel @Inject constructor(
         send(listOf(Edit(Entities.CALENDAR, id, id, patchOf("name" to name.trim(), "color" to color, "position" to FractionalIndex.between(last, null)))))
         return id
     }
+    fun createCalendar(name: String, color: String, timed: Int?, allDay: Int?) {
+        val id = createCalendar(name, color)
+        whenJoined(id) { c -> setDefaults(c, listOfNotNull(timed), listOfNotNull(allDay)) }
+    }
+    /** Colour and refresh interval chosen while subscribing: applied once the new calendar has synced. */
+    fun setUpSubscription(id: String, color: String, refreshMin: Int) = whenJoined(id) { c ->
+        updateCalendar(c, c.name, color)
+        if (refreshMin != 60) viewModelScope.launch { setSubscription(c, refreshMin) }
+    }
+    /** The server adds my membership row to a new calendar; personal settings can be written only after that. */
+    private fun whenJoined(id: String, block: (CalendarT) -> Unit) {
+        viewModelScope.launch {
+            kotlinx.coroutines.withTimeoutOrNull(60_000) { data.first { it?.calMap?.get(id)?.memberId != null } }?.calMap?.get(id)?.let(block)
+        }
+    }
     fun updateCalendar(c: CalendarT, name: String, color: String) = send(listOf(Edit(Entities.CALENDAR, c.id, c.id, patchOf("name" to name.trim(), "color" to color))))
     /** Personal settings live on the member's own row (D-091, D-092). */
     fun setHidden(c: CalendarT, hidden: Boolean) { c.memberId?.let { send(listOf(Edit(Entities.CALENDAR_MEMBER, it, c.id, patchOf("hidden" to hidden)))) } }
@@ -331,10 +346,11 @@ class CalendarViewModel @Inject constructor(
 
     // ---- personal settings of a calendar (D-091, D-092) ----
     fun setNotify(c: CalendarT, on: Boolean) { c.memberId?.let { send(listOf(Edit(Entities.CALENDAR_MEMBER, it, c.id, patchOf("notify_changes" to on)))) } }
-    fun setDefaultAlarm(c: CalendarT, allDay: Boolean, offset: Int?) {
+    fun setDefaultAlarm(c: CalendarT, allDay: Boolean, offset: Int?) = setDefaults(
+        c, if (allDay) c.defaultAlarms.timed else listOfNotNull(offset), if (allDay) listOfNotNull(offset) else c.defaultAlarms.allDay,
+    )
+    private fun setDefaults(c: CalendarT, timed: List<Int>, day: List<Int>) {
         val m = c.memberId ?: return
-        val timed = if (allDay) c.defaultAlarms.timed else listOfNotNull(offset)
-        val day = if (allDay) listOfNotNull(offset) else c.defaultAlarms.allDay
         val obj = kotlinx.serialization.json.buildJsonObject {
             put("timed", kotlinx.serialization.json.JsonArray(timed.map { JsonPrimitive(it) }))
             put("all_day", kotlinx.serialization.json.JsonArray(day.map { JsonPrimitive(it) }))

@@ -129,6 +129,18 @@ fun EventDetailScreen(arg: String, onBack: () -> Unit, onOpen: (String) -> Unit,
             IconButton(onBack) { Ic(ic.back, description = stringResource(R.string.back)) }
             Spacer(Modifier.weight(1f))
             if (o != null && d != null && d.canEditOcc(o)) {
+                if (!o.ev.busy) Box {
+                    var pick by remember { mutableStateOf(false) }
+                    val res = androidx.compose.ui.platform.LocalResources.current
+                    IconButton({ pick = true }) { Ic(ic.copy, description = stringResource(R.string.cal_copy_to)) }
+                    DropdownMenu(pick, { pick = false }) {
+                        for (c in d.calendars.filter { it.canEdit }) DropdownMenuItem({ Text(c.name) }, {
+                            pick = false
+                            val id = cvm.copyOcc(o, c.id)
+                            notify(res.getString(R.string.cal_copied, c.name)) { cvm.trashCopy(id, c.id) }
+                        }, leadingIcon = { Box(Modifier.size(12.dp).clip(CircleShape).background(calColor(c.color))) })
+                    }
+                }
                 IconButton({
                     cvm.deleteOcc(o) { undo -> notify(deletedMsg, undo) }
                     if (!o.recurring) onBack()
@@ -145,8 +157,6 @@ fun EventDetailScreen(arg: String, onBack: () -> Unit, onOpen: (String) -> Unit,
                 Column {
                     Text(occTitle(o), style = MaterialTheme.typography.headlineSmall)
                     Text(occWhen(ctx, o), style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
-                    if (o.recurring) Text(repeatLabel(ctx, rulePreset(o.master.rrule), o.master.rrule, o.master.start, o.master.startTz), style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
-                    o.ev.travelMin?.takeIf { it > 0 }?.let { Text(stringResource(R.string.cal_travel_n, it), style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant) }
                     if (o.ev.status == "tentative") Text(stringResource(R.string.cal_tentative), style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
                     if (o.ev.status == "cancelled") Text(stringResource(R.string.cal_cancelled), style = MaterialTheme.typography.bodyMedium, color = scheme.error)
                 }
@@ -163,7 +173,7 @@ fun EventDetailScreen(arg: String, onBack: () -> Unit, onOpen: (String) -> Unit,
                     TextButton({ openUri(ctx, Uri.parse("geo:0,0?q=" + Uri.encode(loc))) }) { Text(stringResource(R.string.cal_navigate)) }
                 })
                 if (loc != null && conf != null) GrpDivider()
-                if (conf != null) EvRow(R.drawable.ic_video, conf.host ?: "", trailing = { Button({ openUri(ctx, conf) }) { Text(stringResource(R.string.cal_join)) } })
+                if (conf != null) EvRow(R.drawable.ic_video, conf.host ?: "", sub = conf.toString().substringAfter("://").takeIf { it != conf.host }, trailing = { Button({ openUri(ctx, conf) }) { Text(stringResource(R.string.cal_join)) } })
                 if (url != null && (loc != null || conf != null)) GrpDivider()
                 if (url != null) EvRow(ic.link, url.toString(), onClick = { openUri(ctx, url) })
             }
@@ -171,7 +181,20 @@ fun EventDetailScreen(arg: String, onBack: () -> Unit, onOpen: (String) -> Unit,
             // alarms are personal (D-092): who cannot edit the event (an invitee, a reader) sets them here
             val ownAlarms = !d.canEditOcc(o)
             var alarmPick by remember { mutableStateOf(false) }
-            if (alarms.isNotEmpty() || ownAlarms) Grp {
+            val invited = o.invite != null && o.master.calendarId !in d.calMap
+            Grp {
+                var rows = false
+                if (!invited) {
+                    val kind = when (o.cal.kind) { "subscription" -> R.string.cal_kind_sub; "holidays" -> R.string.cal_kind_holidays; "caldav" -> R.string.cal_kind_caldav; else -> null }
+                    EvRow(ic.cal, o.cal.name, trailing = {
+                        val tag = kind ?: R.string.cal_shared_tag.takeIf { o.cal.shared }
+                        if (tag != null) Text(stringResource(tag), Modifier.padding(end = 8.dp), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
+                    })
+                    rows = true
+                }
+                if (alarms.isNotEmpty() || ownAlarms) {
+                    if (rows) GrpDivider()
+                    rows = true
                 alarms.forEachIndexed { i, a ->
                     if (i > 0) GrpDivider()
                     EvRow(ic.bell, alarmLabel(ctx, a.offsetMin, o.allDay), sub = if (a.urgent) stringResource(R.string.cal_urgent_alarm) else null, trailing = {
@@ -192,26 +215,22 @@ fun EventDetailScreen(arg: String, onBack: () -> Unit, onOpen: (String) -> Unit,
                         }
                     }
                 }
-            }
-            val invited = o.invite != null && o.master.calendarId !in d.calMap
-            if (!invited) Grp {
-                Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(12.dp).clip(CircleShape).background(calColor(o.cal.color)))
-                    Spacer(Modifier.width(16.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(o.cal.name)
-                        val kind = when (o.cal.kind) { "subscription" -> R.string.cal_kind_sub; "holidays" -> R.string.cal_kind_holidays; "caldav" -> R.string.cal_kind_caldav; else -> null }
-                        if (kind != null) Text(stringResource(kind), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
-                        else if (o.cal.shared) Text(stringResource(R.string.cal_shared_calendar), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
-                    }
-                    kindIcon(o.cal.kind)?.let { Ic(it, size = 20.dp, tint = scheme.onSurfaceVariant) }
+                }
+                o.ev.travelMin?.takeIf { it > 0 }?.let {
+                    if (rows) GrpDivider()
+                    rows = true
+                    EvRow(R.drawable.ic_car, stringResource(R.string.cal_travel_n, it))
+                }
+                if (o.recurring) {
+                    if (rows) GrpDivider()
+                    EvRow(ic.repeat, repeatLabel(ctx, rulePreset(o.master.rrule), o.master.rrule, o.master.start, o.master.startTz))
                 }
             }
             var att by remember(o.master.id) { mutableStateOf<cz.remio.core.net.Attendees?>(null) }
             var attReload by remember { mutableStateOf(0) }
             LaunchedEffect(o.master.id, attReload, o.master.calendarId) { if (!o.ev.busy) att = cvm.attendees(o) }
             InvitationSection(o, d, cvm, att?.organizer?.displayName?.ifBlank { null })
-            if (o.ev.notes.isNotBlank()) Grp { Text(o.ev.notes, Modifier.padding(16.dp), style = MaterialTheme.typography.bodyMedium) }
+            if (o.ev.notes.isNotBlank()) Grp { EvRow(R.drawable.ic_align_left, o.ev.notes) }
             AttendeesSection(o, d, cvm, att) { scope.launch { kotlinx.coroutines.delay(600); attReload++ } }
             CopyToSection(o, d, cvm, onOpen, notify)
             EventTaskLinks(o, d, cvm, onOpen, notify)
@@ -382,6 +401,7 @@ fun EventEditScreen(isNew: Boolean, arg: String, onDone: () -> Unit, cvm: Calend
             }
             Grp {
                 Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable { set(form.copy(allDay = !form.allDay)) }.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Ic(ic.clock, tint = scheme.onSurfaceVariant); Spacer(Modifier.width(16.dp))
                     Text(stringResource(R.string.cal_all_day), Modifier.weight(1f)); Switch(form.allDay, { set(form.copy(allDay = it)) })
                 }
                 GrpDivider()
@@ -397,8 +417,7 @@ fun EventEditScreen(isNew: Boolean, arg: String, onDone: () -> Unit, cvm: Calend
                 GrpDivider()
                 DateTimeRow(stringResource(R.string.cal_ends), form.ed, form.em, form.allDay, { set(form.copy(ed = it)) }) { set(form.copy(em = it)) }
                 if (!form.valid()) Text(stringResource(R.string.cal_end_before_start), Modifier.padding(start = 16.dp, bottom = 8.dp), color = scheme.error, style = MaterialTheme.typography.bodySmall)
-            }
-            Grp {
+                GrpDivider()
                 Picker(ic.repeat, stringResource(R.string.cal_repeat), repeatLabel(ctx, form.preset, form.rrule, form.start(), null),
                     Preset.entries.filter { it != Preset.CUSTOM || form.preset == Preset.CUSTOM }.map { it to repeatLabel(ctx, it, form.rrule, form.start(), null) }) { set(form.copy(preset = it)) }
                 if (form.preset != Preset.NONE) {
@@ -411,29 +430,39 @@ fun EventEditScreen(isNew: Boolean, arg: String, onDone: () -> Unit, cvm: Calend
                     }
                     if (untilPick) DateDialog(LocalDate.parse(form.sd).plusMonths(3).toString(), { untilPick = false }) { set(form.copy(end = RuleEnd.Until(it))); untilPick = false }
                 }
+            }
+            Grp {
+                FieldRow(R.drawable.ic_map_pin, form.location, stringResource(R.string.cal_location)) { set(form.copy(location = it.take(1000))) }
+                GrpDivider()
+                FieldRow(ic.link, form.url, stringResource(R.string.cal_url), KeyboardOptions(keyboardType = KeyboardType.Uri)) { set(form.copy(url = it.take(2048))) }
+            }
+            Grp {
                 // an invited guest edits the organizer's event in place: it cannot move to a calendar of theirs
                 if (o == null || o.master.calendarId in d.calMap) {
-                    GrpDivider()
                     val cal = d.calMap[form.calendarId]
-                    Picker(R.drawable.ic_calendar, stringResource(R.string.cal_calendar), cal?.name ?: "—", writable.map { it.id to it.name }, dot = cal?.color) { set(form.copy(calendarId = it)) }
+                    Picker(R.drawable.ic_calendar, cal?.name ?: stringResource(R.string.cal_calendar), null, writable.map { it.id to it.name }, dot = cal?.color) { set(form.copy(calendarId = it)) }
+                    GrpDivider()
                 }
-                GrpDivider()
                 val offsets = if (form.allDay) ALL_DAY_ALARMS else TIMED_ALARMS
-                Picker(ic.bell, stringResource(R.string.cal_alarm),
-                    if (form.alarms.isEmpty()) stringResource(R.string.cal_none) else form.alarms.joinToString(", ") { alarmLabel(ctx, it, form.allDay) },
-                    listOf<Pair<Int?, String>>(null to stringResource(R.string.cal_none)) + offsets.map { it to alarmLabel(ctx, it, form.allDay) }, checked = { it == null && form.alarms.isEmpty() || it in form.alarms }) { a ->
-                    set(form.copy(alarms = if (a == null) emptyList() else if (a in form.alarms) form.alarms - a else (form.alarms + a).sorted()))
+                val none = stringResource(R.string.cal_none)
+                if (form.alarms.isEmpty()) Picker(ic.bell, stringResource(R.string.cal_alarm), none, offsets.map { it to alarmLabel(ctx, it, form.allDay) }) { set(form.copy(alarms = listOf(it))) }
+                form.alarms.forEachIndexed { i, cur ->
+                    if (i > 0) GrpDivider()
+                    Picker(ic.bell, alarmLabel(ctx, cur, form.allDay), null,
+                        listOf<Pair<Int?, String>>(null to none) + offsets.filter { it == cur || it !in form.alarms }.map { it to alarmLabel(ctx, it, form.allDay) }, checked = { it == cur }) { a ->
+                        set(form.copy(alarms = if (a == null) form.alarms - cur else (form.alarms - cur + a).sorted()))
+                    }
+                }
+                val more = offsets.filter { it !in form.alarms }
+                if (form.alarms.isNotEmpty() && form.alarms.size < 5 && more.isNotEmpty()) {
+                    GrpDivider()
+                    Picker(ic.plus, stringResource(R.string.cal_alarm_add_more), null, more.map { it to alarmLabel(ctx, it, form.allDay) }, action = true) { set(form.copy(alarms = (form.alarms + it).sorted())) }
                 }
                 if (!form.allDay) {
                     GrpDivider()
                     Picker(R.drawable.ic_car, stringResource(R.string.cal_travel), form.travel?.let { stringResource(R.string.cal_travel_n, it) } ?: stringResource(R.string.cal_none),
                         listOf<Pair<Int?, String>>(null to stringResource(R.string.cal_none)) + TRAVEL.map { it to stringResource(R.string.cal_travel_n, it) }) { set(form.copy(travel = it)) }
                 }
-            }
-            Grp {
-                FieldRow(R.drawable.ic_map_pin, form.location, stringResource(R.string.cal_location)) { set(form.copy(location = it.take(1000))) }
-                GrpDivider()
-                FieldRow(ic.link, form.url, stringResource(R.string.cal_url), KeyboardOptions(keyboardType = KeyboardType.Uri)) { set(form.copy(url = it.take(2048))) }
             }
             Grp { FieldRow(R.drawable.ic_notes, form.notes, stringResource(R.string.notes), KeyboardOptions(capitalization = KeyboardCapitalization.Sentences), lines = 4) { set(form.copy(notes = it.take(20_000))) } }
             Text(stringResource(R.string.cal_zone, ZoneId.systemDefault().id), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, modifier = Modifier.padding(start = 20.dp, top = 8.dp, bottom = 24.dp))
@@ -495,15 +524,17 @@ private fun DateDialog(date: String, onDismiss: () -> Unit, onPick: (String) -> 
 
 /** A row that opens a menu of choices. */
 @Composable
-private fun <T> Picker(icon: Int, label: String, value: String, options: List<Pair<T, String>>, dot: String? = null, checked: (T) -> Boolean = { false }, onPick: (T) -> Unit) {
+private fun <T> Picker(icon: Int, label: String, value: String?, options: List<Pair<T, String>>, dot: String? = null, action: Boolean = false, checked: (T) -> Boolean = { false }, onPick: (T) -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box {
         Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable { open = true }.padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             // a calendar's row leads with its colour instead of an icon
-            if (dot != null) Box(Modifier.padding(horizontal = 6.dp).size(12.dp).clip(CircleShape).background(calColor(dot))) else Ic(icon, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            val tint = if (action) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+            if (dot != null) Box(Modifier.padding(horizontal = 6.dp).size(12.dp).clip(CircleShape).background(calColor(dot))) else Ic(icon, tint = tint)
             Spacer(Modifier.width(16.dp))
-            Text(label, Modifier.padding(end = 12.dp))
-            Text(value, Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.End)
+            Text(label, if (value == null) Modifier.weight(1f) else Modifier.padding(end = 12.dp), color = if (action) tint else Color.Unspecified)
+            if (value != null) Text(value, Modifier.weight(1f).padding(end = 4.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.End)
+            if (!action) Ic(ic.chevronDown, tint = MaterialTheme.colorScheme.primary, size = 18.dp)
         }
         DropdownMenu(open, { open = false }, Modifier.align(Alignment.TopEnd)) {
             for ((v, l) in options) DropdownMenuItem({ Text(l) }, { open = false; onPick(v) }, trailingIcon = { if (checked(v)) Ic(ic.check) })
