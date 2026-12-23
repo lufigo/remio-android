@@ -89,6 +89,7 @@ private fun shortTime(iso: String?): String? = iso?.let { s ->
 @Composable
 fun CalSettingsSheet(c: CalendarT, cvm: CalendarViewModel, onDismiss: () -> Unit, onShare: () -> Unit, onDelete: () -> Unit) {
     val ctx = LocalContext.current
+    val res = androidx.compose.ui.platform.LocalResources.current
     val scheme = MaterialTheme.colorScheme
     val owner = c.role == Role.OWNER
     var name by remember(c.id) { mutableStateOf(c.name) }
@@ -107,9 +108,9 @@ fun CalSettingsSheet(c: CalendarT, cvm: CalendarViewModel, onDismiss: () -> Unit
         }
         CalLabel(stringResource(R.string.cal_mine_head))
         Grp(bleed()) {
-            PickRow(stringResource(R.string.cal_reminder), c.defaultAlarms.timed.firstOrNull(), listOf<Int?>(null) + TIMED_ALARMS, { m -> m?.let { alarmLabel(ctx, it, false) } ?: ctx.getString(R.string.cal_none) }, ic.bell) { cvm.setDefaultAlarm(c, false, it) }
+            PickRow(stringResource(R.string.cal_reminder), c.defaultAlarms.timed.firstOrNull(), listOf<Int?>(null) + TIMED_ALARMS, { m -> m?.let { alarmLabel(ctx, it, false) } ?: res.getString(R.string.cal_none) }, ic.bell) { cvm.setDefaultAlarm(c, false, it) }
             GrpDivider()
-            PickRow(stringResource(R.string.cal_all_day_events), c.defaultAlarms.allDay.firstOrNull(), listOf<Int?>(null) + ALL_DAY_ALARMS, { m -> m?.let { alarmLabel(ctx, it, true) } ?: ctx.getString(R.string.cal_none) }, ic.cal) { cvm.setDefaultAlarm(c, true, it) }
+            PickRow(stringResource(R.string.cal_all_day_events), c.defaultAlarms.allDay.firstOrNull(), listOf<Int?>(null) + ALL_DAY_ALARMS, { m -> m?.let { alarmLabel(ctx, it, true) } ?: res.getString(R.string.cal_none) }, ic.cal) { cvm.setDefaultAlarm(c, true, it) }
         }
         Grp(bleed()) { Fr(title = stringResource(R.string.cal_notify_changes)) { Switch(c.notifyChanges, { cvm.setNotify(c, it) }) } }
         Grp(bleed()) {

@@ -402,6 +402,7 @@ fun ColorSwatches(selected: String, onPick: (String) -> Unit) {
 @Composable
 fun NewCalendarSheet(initialColor: String, onDismiss: () -> Unit, onBack: () -> Unit, onSave: (String, String, Int?, Int?) -> Unit) {
     val ctx = LocalContext.current
+    val res = androidx.compose.ui.platform.LocalResources.current
     var name by remember { mutableStateOf("") }
     var color by remember { mutableStateOf(initialColor) }
     var timed by remember { mutableStateOf<Int?>(-15) }
@@ -414,9 +415,9 @@ fun NewCalendarSheet(initialColor: String, onDismiss: () -> Unit, onBack: () -> 
         ColorSwatches(color) { color = it }
         CalLabel(stringResource(R.string.cal_defaults_head))
         Grp(bleed()) {
-            PickRow(stringResource(R.string.cal_reminder), timed, listOf<Int?>(null) + TIMED_ALARMS, { m -> m?.let { alarmLabel(ctx, it, false) } ?: ctx.getString(R.string.cal_none) }, ic.bell) { timed = it }
+            PickRow(stringResource(R.string.cal_reminder), timed, listOf<Int?>(null) + TIMED_ALARMS, { m -> m?.let { alarmLabel(ctx, it, false) } ?: res.getString(R.string.cal_none) }, ic.bell) { timed = it }
             GrpDivider()
-            PickRow(stringResource(R.string.cal_all_day_events), allDay, listOf<Int?>(null) + ALL_DAY_ALARMS, { m -> m?.let { alarmLabel(ctx, it, true) } ?: ctx.getString(R.string.cal_none) }, ic.cal) { allDay = it }
+            PickRow(stringResource(R.string.cal_all_day_events), allDay, listOf<Int?>(null) + ALL_DAY_ALARMS, { m -> m?.let { alarmLabel(ctx, it, true) } ?: res.getString(R.string.cal_none) }, ic.cal) { allDay = it }
         }
     }
 }
