@@ -84,7 +84,7 @@ fun CountText(count: Int, style: TextStyle, color: Color, modifier: Modifier = M
 
 /** Opening something slides it in from the right, going back slides it out; switching between the main tabs only cross-fades. */
 fun screenTransition(from: String, to: String, on: Boolean): ContentTransform {
-    if (!on) return EnterTransition.None togetherWith ExitTransition.None
+    if (!on || switchesModule(from, to)) return EnterTransition.None togetherWith ExitTransition.None
     val a = depth(from); val b = depth(to)
     return when {
         topIndex(from) >= 0 && topIndex(to) >= 0 || a == b ->
@@ -95,6 +95,14 @@ fun screenTransition(from: String, to: String, on: Boolean): ContentTransform {
             (slideOutHorizontally(tween(Motion.BASE, easing = Motion.EaseOut)) { it / 8 } + fadeOut(tween(Motion.BASE, easing = Motion.EaseOut)))).apply { targetContentZIndex = -1f }
     }
 }
+
+/** Tasks, notes and calendar are three apps side by side, not one screen deeper than another: switching between them is instant. */
+internal fun switchesModule(from: String, to: String): Boolean {
+    val a = kindOf(from); val b = kindOf(to)
+    return a != b && a in MODULE_ROOTS && b in MODULE_ROOTS
+}
+
+private val MODULE_ROOTS = setOf("home", "notes", "calendar")
 
 private fun depth(d: String) = when (kindOf(d)) {
     "home", "search", "settings" -> 0

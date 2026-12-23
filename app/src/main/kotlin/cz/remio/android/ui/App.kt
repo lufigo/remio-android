@@ -137,6 +137,9 @@ private fun MainNav(vm: MainViewModel) {
     // while the back gesture is dragged, the bar of the screen underneath is already shown, so nothing resizes at the end
     val barDest = if (peek) Nav.back(stack).split("|").last() else dests.last()
     val showBar = layout == Layout.COMPACT && topIndex(barDest) >= 0
+    // the bar does not slide either when the module changes, the other module brings its own
+    val lastBarDest = remember { arrayOf(barDest) }
+    val barInstant = remember(barDest) { switchesModule(lastBarDest[0], barDest).also { lastBarDest[0] = barDest } }
     // rail layouts: the lists slide out over the panes (below LARGE) and the only "new task" button sits in the rail (D-053)
     var drawer by rememberSaveable { mutableStateOf(false) }
     var newTask by rememberSaveable { mutableStateOf(false) }
@@ -153,8 +156,10 @@ private fun MainNav(vm: MainViewModel) {
         bottomBar = {
             androidx.compose.animation.AnimatedVisibility(
                 showBar,
-                enter = androidx.compose.animation.expandVertically(androidx.compose.animation.core.tween(Motion.BASE, easing = Motion.EaseOut)) + androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(Motion.BASE)),
-                exit = androidx.compose.animation.shrinkVertically(androidx.compose.animation.core.tween(Motion.FAST, easing = Motion.EaseOut)) + androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(Motion.FAST)),
+                enter = if (barInstant) androidx.compose.animation.EnterTransition.None else
+                    androidx.compose.animation.expandVertically(androidx.compose.animation.core.tween(Motion.BASE, easing = Motion.EaseOut)) + androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(Motion.BASE)),
+                exit = if (barInstant) androidx.compose.animation.ExitTransition.None else
+                    androidx.compose.animation.shrinkVertically(androidx.compose.animation.core.tween(Motion.FAST, easing = Motion.EaseOut)) + androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(Motion.FAST)),
             ) {
                 androidx.compose.material3.NavigationBar {
                     labels.forEachIndexed { i, l -> NavigationBarItem(current == i, { top(i) }, icon = { Ic(icons[i]) }, label = { Text(stringResource(l)) }) }
