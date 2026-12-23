@@ -10,6 +10,7 @@ import javax.inject.Inject
 class RemioApp : Application() {
     @Inject lateinit var engine: ReminderEngine
     @Inject lateinit var calendar: cz.remio.android.calendar.CalendarSync
+    @Inject lateinit var mirror: cz.remio.android.calendar.CalendarMirror
 
     override fun onCreate() {
         super.onCreate()
@@ -17,6 +18,7 @@ class RemioApp : Application() {
         Thread { java.io.File(cacheDir, "attachments").deleteRecursively() }.start() // opened attachments and exports are private data, they do not outlive the process
         Channels.ensure(this)
         calendar.start()
+        mirror.start()
         SyncWorker.schedule(this)
         engine.start() // also after a reboot: the process starts for the boot receiver and plans the alarms again
     }

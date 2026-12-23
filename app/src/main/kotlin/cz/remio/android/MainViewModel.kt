@@ -68,6 +68,7 @@ class MainViewModel @Inject constructor(
     @dagger.hilt.android.qualifiers.ApplicationContext private val ctx: android.content.Context,
     val settings: cz.remio.android.auth.SettingsStore,
     val calendar: cz.remio.android.calendar.CalendarSync,
+    val mirror: cz.remio.android.calendar.CalendarMirror,
     val notesCache: cz.remio.core.notes.NotesCache,
 ) : ViewModel() {
     val auth: StateFlow<Auth> = session.auth
@@ -84,6 +85,8 @@ class MainViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
 
     init { viewModelScope.launch { calendar.notice.collect { n -> if (n != null) { toast.value = n; calendar.notice.value = null } } } }
+
+    init { viewModelScope.launch { mirror.notice.collect { n -> if (n != null) { toast.value = n; mirror.notice.value = null } } } }
 
     /** Calendar mirror on or off; off removes our calendars from the device. */
     fun setCalendar(on: Boolean) {

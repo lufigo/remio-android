@@ -162,6 +162,14 @@
     <string name="set_cal_view">Default view</string>
     <string name="set_cal_default">Default calendar for new events</string>
     <string name="set_cal_first">First writable one</string>
+    <string name="mirror_calendars">Calendars in the phone</string>
+    <string name="mirror_none">None</string>
+    <string name="mirror_note">Chosen calendars show in Google Calendar and other calendar apps, and changes made there come back to remio.</string>
+    <string name="mirror_read_only">Read only</string>
+    <string name="mirror_remind">Who reminds</string>
+    <string name="mirror_remind_app">Only remio</string>
+    <string name="mirror_remind_both">remio and the phone calendar</string>
+    <string name="mirror_held">Many events disappeared from the phone calendar at once, so remio put them back instead of deleting them.</string>
     <string name="cal_mirror">Show tasks in the calendar</string>
     <string name="cal_mirror_text">Tasks with a date appear in Google Calendar and other calendar apps, one calendar per list. Edits there change the task.</string>
     <string name="cal_denied">Calendar access was not allowed.</string>
