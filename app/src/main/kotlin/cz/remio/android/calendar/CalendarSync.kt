@@ -63,7 +63,7 @@ import javax.inject.Singleton
  *    A different fingerprint means somebody edited the event in a calendar app.
  *  - If only the event changed, the edit goes into the task. If the task changed too, the task wins (HLC rules decide between devices).
  *  - A new event in a list's calendar becomes a task in that list. A deleted event moves its task to the trash (D-042).
- *  - Completed tasks stay as events with a "Done:" prefix, a calendar has no done state.
+ *  - Completed tasks stay as events with a "✓" prefix, a calendar has no done state.
  */
 @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
 @Singleton
@@ -120,7 +120,6 @@ class CalendarSync @Inject constructor(
         val known = prefs.getStringSet(KNOWN, emptySet())!!.toMutableSet()
         val edits = mutableListOf<Edit>()
         var createdTask = false
-        val doneLabel = ctx.getString(R.string.cal_done)
         val untitled = ctx.getString(R.string.cal_untitled)
 
         // read everything first: an event the user moved to another list's calendar must go back, not cost the task
@@ -158,7 +157,7 @@ class CalendarSync @Inject constructor(
                     continue
                 }
                 val task = mine[id]
-                val expected = task?.let { CalendarMapping.taskToEvent(it, zone, doneLabel, footer(it, data)) }
+                val expected = task?.let { CalendarMapping.taskToEvent(it, zone, footer(it, data)) }
                 if (task == null || expected == null) { delete(e.id); known -= id; continue }
                 val expHash = expected.hash()
                 val actHash = e.event.hash()
@@ -174,7 +173,7 @@ class CalendarSync @Inject constructor(
             for ((id, task) in mine) {
                 if (id in seen) continue
                 if (id in known && !wiped) { edits += Edit(Entities.TASK, id, list.id, delete = true); known -= id; continue } // deleted in the calendar app
-                val expected = CalendarMapping.taskToEvent(task, zone, doneLabel, footer(task, data)) ?: continue
+                val expected = CalendarMapping.taskToEvent(task, zone, footer(task, data)) ?: continue
                 if (insert(calId, id, expected)) known += id // only what really got an event can later count as deleted by the user
             }
         }

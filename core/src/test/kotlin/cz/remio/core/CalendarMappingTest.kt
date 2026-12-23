@@ -21,7 +21,7 @@ class CalendarMappingTest {
     private fun task(title: String = "Zavolat zubaři", date: String? = "2027-07-30", time: String? = "12:00", notes: String = "", done: Boolean = false, rule: RepeatRule? = null) =
         Task("t1", "l1", title, notes, date, time, false, false, 0, if (done) "2027-01-01T00:00:00Z" else null, "a0", null, rule != null, rule, null)
 
-    private fun ev(t: Task, footer: List<String> = emptyList()) = CalendarMapping.taskToEvent(t, prague, "Hotovo", footer)!!
+    private fun ev(t: Task, footer: List<String> = emptyList()) = CalendarMapping.taskToEvent(t, prague, footer)!!
     private fun changes(t: Task, actual: CalEvent) = (CalendarMapping.diff(t, ev(t), actual, prague) as Diff.Changes).fields
 
     @Test fun timedTaskIsAThirtyMinuteEventInTheDeviceZone() {
@@ -36,12 +36,12 @@ class CalendarMappingTest {
         assertEquals(true, e.allDay); assertEquals("UTC", e.timezone)
         assertEquals(Instant.parse("2027-07-30T00:00:00Z").toEpochMilli(), e.startMillis)
         assertEquals(Instant.parse("2027-07-31T00:00:00Z").toEpochMilli(), e.endMillis)
-        assertNull(CalendarMapping.taskToEvent(task(date = null), prague, "Hotovo", emptyList()))
+        assertNull(CalendarMapping.taskToEvent(task(date = null), prague, emptyList()))
     }
 
     @Test fun doneTaskKeepsItsPrefixAndFooterIsSeparatedFromNotes() {
         val e = ev(task(done = true, notes = "Tel. v poznámce"), listOf("#live", "Priorita: vysoká"))
-        assertEquals("Hotovo: Zavolat zubaři", e.title)
+        assertEquals("✓ Zavolat zubaři", e.title)
         assertEquals("Tel. v poznámce\n\n-- remio --\n#live\nPriorita: vysoká", e.description)
     }
 
@@ -90,7 +90,12 @@ class CalendarMappingTest {
         val allDay = ev(t).copy(allDay = true, timezone = "UTC", startMillis = Instant.parse("2027-08-02T00:00:00Z").toEpochMilli())
         val c = changes(t, allDay)
         assertEquals(JsonPrimitive("2027-08-02"), c["remind_date"]); assertEquals(JsonNull, c["remind_time"])
-        assertNull(c["title"]) // "Hotovo: " is not part of the title
+        assertNull(c["title"]) // "✓ " is not part of the title
+    }
+
+    @Test fun prefixesWrittenByOlderVersionsStayOutOfTheTitle() {
+        val t = task(done = true)
+        for (p in listOf("Hotovo: ", "Done: ")) assertNull(changes(t, ev(t).copy(title = p + t.title))["title"])
     }
 
     @Test fun repeatEditedInTheCalendar() {

@@ -100,7 +100,7 @@ fun CalSettingsSheet(c: CalendarT, cvm: CalendarViewModel, onDismiss: () -> Unit
         Button({
             if (owner && name.isNotBlank() && (name.trim() != c.name || color != c.color)) cvm.updateCalendar(c, name, color)
             onDismiss()
-        }) { Text(stringResource(R.string.cal_done)) }
+        }) { Text(stringResource(R.string.finish)) }
     }) {
         if (owner) {
             OutlinedTextField(name, { name = it.take(200) }, label = { Text(stringResource(R.string.cal_name)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
