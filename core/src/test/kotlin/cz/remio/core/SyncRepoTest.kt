@@ -83,6 +83,8 @@ class FakeApi : RemioApi {
     override suspend fun pushToken(deviceId: String, b: PushToken) {}
     override suspend fun vapid() = cz.remio.core.net.VapidKey("")
     override suspend fun patchPrefs(p: cz.remio.core.net.Prefs) = Me("u1")
+    override suspend fun patchCalendarView(p: cz.remio.core.net.CalendarViewPatch): cz.remio.core.net.Me = error("unused")
+    override suspend fun patchDefaultCalendar(p: cz.remio.core.net.DefaultCalendarPatch): cz.remio.core.net.Me = error("unused")
     override suspend fun searchUsers(q: String) = emptyList<cz.remio.core.net.UserRef>()
     override suspend fun members(listId: String) = emptyList<cz.remio.core.net.MemberDto>()
     override suspend fun addMember(listId: String, b: cz.remio.core.net.AddMember) {}

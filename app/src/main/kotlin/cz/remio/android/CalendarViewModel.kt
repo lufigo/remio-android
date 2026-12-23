@@ -52,6 +52,8 @@ import cz.remio.core.sync.Uuid7
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import cz.remio.core.calendar.str
@@ -77,10 +79,13 @@ data class CalData(
     val invites: Map<String, Invite> = emptyMap(),
     /** Guests invited by e-mail, by event id (D-107). */
     val guests: Map<String, List<cz.remio.core.calendar.Guest>> = emptyMap(),
+    /** The calendar chosen in the settings for new events; null or gone means the first writable one. */
+    val preferredCalendar: String? = null,
 ) {
     val calMap: Map<String, CalendarT> = calendars.associateBy { it.id }
-    /** Where a new event goes: the first visible calendar the user may write to (never a subscription or holidays). */
-    val defaultCalendar: CalendarT? = calendars.firstOrNull { !it.hidden && it.canEdit } ?: calendars.firstOrNull { it.canEdit }
+    /** Where a new event goes: the chosen calendar, else the first visible one the user may write to (never a subscription or holidays). */
+    val defaultCalendar: CalendarT? = calendars.firstOrNull { it.id == preferredCalendar && !it.hidden && it.canEdit }
+        ?: calendars.firstOrNull { !it.hidden && it.canEdit } ?: calendars.firstOrNull { it.canEdit }
     fun canEdit(calendarId: String) = calMap[calendarId]?.canEdit == true
     /** An occurrence: as a member by the calendar, as an invited guest only when the organizer lets attendees edit. */
     fun canEditOcc(o: Occ): Boolean = when {
@@ -146,7 +151,8 @@ data class SeriesAsk(
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class CalendarViewModel @Inject constructor(
-    private val session: SessionManager, @dagger.hilt.android.qualifiers.ApplicationContext ctx: android.content.Context,
+    private val session: SessionManager, private val settings: cz.remio.android.auth.SettingsStore,
+    @dagger.hilt.android.qualifiers.ApplicationContext ctx: android.content.Context,
 ) : ViewModel() {
     private val loggedIn get() = session.auth.value as? Auth.LoggedIn
     private val app = ctx.applicationContext
@@ -160,11 +166,45 @@ class CalendarViewModel @Inject constructor(
     }
 
     val data: StateFlow<CalData?> = session.auth.map { it as? Auth.LoggedIn }.flatMapLatest { a ->
-        if (a == null) flowOf(null) else kotlinx.coroutines.flow.combine(a.repo.records.map { buildCalData(it, a.userId) }, tasksOff) { d, off -> d.copy(tasksOff = off) }.flowOn(Dispatchers.Default)
+        if (a == null) flowOf(null) else kotlinx.coroutines.flow.combine(a.repo.records.map { buildCalData(it, a.userId) }, tasksOff, settings.defaultCalendar) { d, off, preferred -> d.copy(tasksOff = off, preferredCalendar = preferred) }.flowOn(Dispatchers.Default)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
 
-    val tab = MutableStateFlow(CalTab.AGENDA)
+    val tab = MutableStateFlow(tabOf(settings.calendarView.value))
+    val defaultView = settings.calendarView
+    val preferredCalendar = settings.defaultCalendar
+    private fun tabOf(view: String) = CalTab.entries.firstOrNull { it.name.equals(view, ignoreCase = true) } ?: CalTab.WEEK
+
+    init {
+        // a new default, picked here or elsewhere, shows at once
+        viewModelScope.launch { settings.calendarView.drop(1).collect { tab.value = tabOf(it) } }
+        viewModelScope.launch { session.auth.map { (it as? Auth.LoggedIn)?.userId }.distinctUntilChanged().collect { refreshPrefs() } }
+    }
+
+    /** The two calendar preferences as the server has them: they may have been changed on the web or the Mac. */
+    fun refreshPrefs() {
+        val a = loggedIn ?: return
+        viewModelScope.launch {
+            val p = runCatching { a.api.meDefaults() }.getOrNull()?.prefs ?: return@launch
+            p.calendarView?.let(settings::setCalendarView)
+            settings.setDefaultCalendar(p.defaultCalendarId)
+        }
+    }
+
+    /** Saved on the server; [failed] runs and the old value comes back when it does not take it. */
+    fun setDefaultView(view: CalTab, failed: () -> Unit) {
+        val a = loggedIn ?: return
+        val old = settings.calendarView.value
+        val v = view.name.lowercase(java.util.Locale.ROOT)
+        settings.setCalendarView(v)
+        viewModelScope.launch { runCatching { a.api.patchCalendarView(cz.remio.core.net.CalendarViewPatch(v)) }.onFailure { settings.setCalendarView(old); failed() } }
+    }
+    fun setPreferredCalendar(id: String?, failed: () -> Unit) {
+        val a = loggedIn ?: return
+        val old = settings.defaultCalendar.value
+        settings.setDefaultCalendar(id)
+        viewModelScope.launch { runCatching { a.api.patchDefaultCalendar(cz.remio.core.net.DefaultCalendarPatch(id)) }.onFailure { settings.setDefaultCalendar(old); failed() } }
+    }
     val section = MutableStateFlow(CalSection.CALENDAR)
     /** The name typed in the quick sheet, carried into the full form by "More options". */
     var draftTitle = ""

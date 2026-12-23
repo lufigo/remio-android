@@ -99,6 +99,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import cz.remio.android.CalData
+import cz.remio.android.auth.Auth
 import cz.remio.android.CalTab
 import cz.remio.android.CalendarViewModel
 import cz.remio.android.MainViewModel
@@ -124,6 +125,7 @@ fun CalendarScreen(
     notify: (String, () -> Unit) -> Unit, rail: Boolean = false, selected: String? = null, cvm: CalendarViewModel = hiltViewModel(),
 ) {
     val d = cvm.data.collectAsStateWithLifecycle().value
+    val account by vm.auth.collectAsStateWithLifecycle()
     val tab by cvm.tab.collectAsStateWithLifecycle()
     val section by cvm.section.collectAsStateWithLifecycle()
     val pending by cvm.bookingPending.collectAsStateWithLifecycle()
@@ -152,7 +154,7 @@ fun CalendarScreen(
             Column(Modifier.weight(1f).statusBarsPadding()) {
                 if (d == null) return@Column
                 if (section == CalSection.CALENDAR) {
-                    CalTopBar(tab, day, d.pendingInvites.isNotEmpty(), module, { cvm.day.value = LocalDate.now().toString(); today++ }, onSearch, { CalPanel.open.value = true })
+                    CalTopBar(tab, day, d.pendingInvites.isNotEmpty(), (account as? Auth.LoggedIn)?.name.orEmpty(), module, { cvm.day.value = LocalDate.now().toString(); today++ }, onSearch, { CalPanel.open.value = true }, onSettings)
                     ViewSwitcher(tab) { cvm.tab.value = it }
                     // switching views only cross-fades so the content does not jump (D-102)
                     Crossfade(tab, Modifier.weight(1f), animationSpec = tween(if (motion) 160 else 0), label = "calTab") { t ->
@@ -298,7 +300,6 @@ fun CalendarsPanel(d: CalData, cvm: CalendarViewModel, open: Boolean, onClose: (
                     Ic(ic.plus, tint = scheme.primary); Spacer(Modifier.width(16.dp)); Text(stringResource(R.string.cal_add_cal), color = scheme.primary)
                 }
                 HorizontalDivider(Modifier.padding(vertical = 8.dp, horizontal = 28.dp), color = scheme.outlineVariant)
-                // the calendar's screens carry no account button, so the settings are reached from here
                 Row(Modifier.fillMaxWidth().height(56.dp).clickable { onClose(); onSettings() }.padding(horizontal = 28.dp), verticalAlignment = Alignment.CenterVertically) {
                     Ic(ic.settings); Spacer(Modifier.width(16.dp)); Text(stringResource(R.string.settings))
                 }

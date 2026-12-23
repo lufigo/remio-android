@@ -159,6 +159,9 @@
     <string name="cal_list">List: %1$s</string>
     <string name="cal_repeat_unsupported">remio cannot keep that repeat. The event was restored.</string>
     <string name="cal_section">Calendar</string>
+    <string name="set_cal_view">Default view</string>
+    <string name="set_cal_default">Default calendar for new events</string>
+    <string name="set_cal_first">First writable one</string>
     <string name="cal_mirror">Show tasks in the calendar</string>
     <string name="cal_mirror_text">Tasks with a date appear in Google Calendar and other calendar apps, one calendar per list. Edits there change the task.</string>
     <string name="cal_denied">Calendar access was not allowed.</string>

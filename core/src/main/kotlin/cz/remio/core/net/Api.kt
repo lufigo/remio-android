@@ -74,7 +74,13 @@ import java.util.concurrent.TimeUnit
 )
 /** Read apart from [Prefs]: a patch of those sends every field, and a null here would clear the server's choice. */
 @Serializable data class MeDefaults(val prefs: DefaultPrefs? = null)
-@Serializable data class DefaultPrefs(@SerialName("default_calendar_id") val defaultCalendarId: String? = null)
+@Serializable data class DefaultPrefs(
+    @SerialName("default_calendar_id") val defaultCalendarId: String? = null,
+    @SerialName("calendar_view") val calendarView: String? = null,
+)
+// one body per calendar preference: the server takes a null only for the calendar ("the first writable one")
+@Serializable data class CalendarViewPatch(@SerialName("calendar_view") val calendarView: String)
+@Serializable data class DefaultCalendarPatch(@SerialName("default_calendar_id") val defaultCalendarId: String?)
 /** A UnifiedPush registration: where to post and the Web Push keys to encrypt for (RFC 8291, D-086). */
 @Serializable data class UnifiedPushToken(val endpoint: String, val p256dh: String, val auth: String)
 
@@ -248,6 +254,8 @@ interface RemioApi {
     @PUT("me/devices/{id}/push-token") suspend fun pushToken(@Path("id") deviceId: String, @Body b: PushToken)
     @GET("me/push/vapid") suspend fun vapid(): VapidKey
     @retrofit2.http.PATCH("me") suspend fun patchPrefs(@Body p: Prefs): Me
+    @retrofit2.http.PATCH("me") suspend fun patchCalendarView(@Body p: CalendarViewPatch): Me
+    @retrofit2.http.PATCH("me") suspend fun patchDefaultCalendar(@Body p: DefaultCalendarPatch): Me
     @GET("users/search") suspend fun searchUsers(@Query("q") q: String): List<UserRef>
     @GET("lists/{id}/members") suspend fun members(@Path("id") listId: String): List<MemberDto>
     @POST("lists/{id}/members") suspend fun addMember(@Path("id") listId: String, @Body b: AddMember)

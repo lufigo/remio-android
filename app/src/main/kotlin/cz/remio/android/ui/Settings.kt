@@ -23,6 +23,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -33,7 +34,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import cz.remio.android.BuildConfig
+import cz.remio.android.CalTab
+import cz.remio.android.CalendarViewModel
 import cz.remio.android.MainViewModel
 import cz.remio.android.R
 import cz.remio.android.auth.Auth
@@ -54,7 +58,7 @@ fun NamedIcon(name: String) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen(vm: MainViewModel, onOpen: (String) -> Unit) {
+fun SettingsScreen(vm: MainViewModel, onOpen: (String) -> Unit, cvm: CalendarViewModel = hiltViewModel()) {
     val ctx = LocalContext.current
     val auth by vm.auth.collectAsStateWithLifecycle()
     val dynamic by vm.settings.dynamicColors.collectAsStateWithLifecycle()
@@ -74,6 +78,14 @@ fun SettingsScreen(vm: MainViewModel, onOpen: (String) -> Unit) {
     val a = auth as? Auth.LoggedIn
     var timeDialog by remember { mutableStateOf(false) }
     var themeDialog by remember { mutableStateOf(false) }
+    var viewDialog by remember { mutableStateOf(false) }
+    var calendarDialog by remember { mutableStateOf(false) }
+    val defaultView by cvm.defaultView.collectAsStateWithLifecycle()
+    val preferred by cvm.preferredCalendar.collectAsStateWithLifecycle()
+    val calData by cvm.data.collectAsStateWithLifecycle()
+    val writable = calData?.calendars.orEmpty().filter { it.canEdit }
+    val failed = { vm.toast.value = R.string.err_generic }
+    LaunchedEffect(Unit) { cvm.refreshPrefs() }
     val askCalendar = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions()) { r ->
         if (r.values.all { it }) vm.setCalendar(true) else vm.toast.value = R.string.cal_denied
     }
@@ -135,6 +147,10 @@ fun SettingsScreen(vm: MainViewModel, onOpen: (String) -> Unit) {
 
         SectionLabel(stringResource(R.string.cal_section), height = 36.dp, bottom = 4.dp)
         Grp {
+            Fr(ic.cal, stringResource(R.string.set_cal_view), onClick = { viewDialog = true }) { Value(stringResource(viewLabel(defaultView)), chevron = false) }
+            GrpDivider()
+            Fr(ic.cal, stringResource(R.string.set_cal_default), writable.find { it.id == preferred }?.name ?: stringResource(R.string.set_cal_first), subColor = onSv, onClick = { calendarDialog = true })
+            GrpDivider()
             Fr(ic.cal, stringResource(R.string.cal_mirror), stringResource(R.string.cal_mirror_text), subColor = onSv) {
                 Switch(calendarOn, { on ->
                     if (!on) vm.setCalendar(false)
@@ -170,6 +186,14 @@ fun SettingsScreen(vm: MainViewModel, onOpen: (String) -> Unit) {
         androidx.compose.foundation.layout.Spacer(Modifier.height(16.dp))
     }
 
+    if (viewDialog) ChoiceDialog(
+        stringResource(R.string.set_cal_view), CalTab.entries.map { it to stringResource(viewLabel(it.name)) },
+        CalTab.entries.firstOrNull { it.name.equals(defaultView, ignoreCase = true) }, { viewDialog = false },
+    ) { cvm.setDefaultView(it, failed) }
+    if (calendarDialog) ChoiceDialog(
+        stringResource(R.string.set_cal_default), listOf<Pair<String?, String>>(null to stringResource(R.string.set_cal_first)) + writable.map { it.id to it.name },
+        preferred?.takeIf { id -> writable.any { it.id == id } }, { calendarDialog = false },
+    ) { cvm.setPreferredCalendar(it, failed) }
     if (timeDialog) {
         val (h, m) = allDay.split(":").map { it.toIntOrNull() ?: 0 }
         val st = rememberTimePickerState(h, m, is24Hour = true)
@@ -221,6 +245,28 @@ fun SettingsScreen(vm: MainViewModel, onOpen: (String) -> Unit) {
         confirmButton = {}, dismissButton = { TextButton({ themeDialog = false }) { Text(stringResource(R.string.cancel)) } },
     )
 }
+
+private fun viewLabel(view: String) = when (view.lowercase(Locale.ROOT)) {
+    "agenda" -> R.string.cal_agenda
+    "day" -> R.string.cal_day
+    "month" -> R.string.cal_month
+    "year" -> R.string.cal_year
+    else -> R.string.cal_week
+}
+
+/** One choice out of a few, the current one in the primary colour; picking closes it. */
+@Composable
+private fun <T> ChoiceDialog(title: String, options: List<Pair<T, String>>, selected: T?, onDismiss: () -> Unit, onPick: (T) -> Unit) = AlertDialog(
+    onDismiss, title = { Text(title) },
+    text = {
+        Column(Modifier.verticalScroll(rememberScrollState())) {
+            for ((value, label) in options) TextButton({ onPick(value); onDismiss() }) {
+                Text(label, Modifier.fillMaxWidth(), color = if (value == selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
+            }
+        }
+    },
+    confirmButton = {}, dismissButton = { TextButton(onDismiss) { Text(stringResource(R.string.cancel)) } },
+)
 
 private data class PushInfo(val method: PushMethod, val fcmAvailable: Boolean, val distributors: List<String>, val distributor: String?)
 
