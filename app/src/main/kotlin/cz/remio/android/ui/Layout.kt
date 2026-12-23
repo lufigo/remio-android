@@ -36,9 +36,14 @@ object Nav {
             // opened from elsewhere (a task's linked event) the calendar opens under it
             "event", "eventnew", "caltask", "calshare" ->
                 if (parts.none { kindOf(it) == "calendar" }) "home|calendar:|$dest" else (parts.filter { kindOf(it) !in EVENT_KINDS } + dest).joinToString("|")
+            // settings stay in the module they were opened from, once
+            "settings" -> (parts.filter { kindOf(it) != "settings" } + dest).joinToString("|")
             else -> "$stack|$dest"
         }
     }
+
+    /** The module a stack belongs to, whatever lies on top of it: "notes", "calendar" or "home" (the tasks). */
+    fun module(stack: String): String = stack.split("|").map(::kindOf).lastOrNull { it == "notes" || it == "calendar" } ?: "home"
 
     /** On wide layouts: what the calendar shows when it is open ("calendar:" or an event destination), else null. */
     fun calTop(stack: String): String? {

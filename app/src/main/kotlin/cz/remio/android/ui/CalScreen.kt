@@ -154,7 +154,7 @@ fun CalendarScreen(
             Column(Modifier.weight(1f).statusBarsPadding()) {
                 if (d == null) return@Column
                 if (section == CalSection.CALENDAR) {
-                    CalTopBar(tab, day, d.pendingInvites.isNotEmpty(), (account as? Auth.LoggedIn)?.name.orEmpty(), module, { cvm.day.value = LocalDate.now().toString(); today++ }, onSearch, { CalPanel.open.value = true }, onSettings)
+                    CalTopBar(tab, day, d.pendingInvites.isNotEmpty(), (account as? Auth.LoggedIn)?.name.orEmpty(), module, { cvm.day.value = LocalDate.now().toString(); today++ }, onSearch, { CalPanel.open.value = true }, onSettings, rail)
                     ViewSwitcher(tab) { cvm.tab.value = it }
                     // switching views only cross-fades so the content does not jump (D-102)
                     Crossfade(tab, Modifier.weight(1f), animationSpec = tween(if (motion) 160 else 0), label = "calTab") { t ->

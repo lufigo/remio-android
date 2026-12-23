@@ -50,6 +50,18 @@ class NavTest {
         assertEquals("settings", p.overlay); assertEquals("smart:today", p.view)
     }
 
+    @Test fun settingsStayInTheModuleTheyWereOpenedFrom() {
+        for (m in listOf("notes", "calendar")) {
+            var s = Nav.open("home|$m:", "settings:", Layout.EXPANDED)
+            assertEquals(m, Nav.module(s))
+            s = Nav.open(s, "tags:", Layout.EXPANDED)
+            s = Nav.open(s, "settings:", Layout.EXPANDED) // the rail again: one settings, not two
+            assertEquals("home|$m:|tags:|settings:", s)
+            assertEquals("home|$m:", Nav.back(Nav.open("home|$m:", "settings:", Layout.EXPANDED)))
+        }
+        assertEquals("home", Nav.module("home|list:a|settings:"))
+    }
+
     @Test fun calendarPaneHoldsOneThingAtATimeAndOpensUnderALinkedEvent() {
         val wide = Layout.EXPANDED
         var s = Nav.open("home", "calendar:", wide)

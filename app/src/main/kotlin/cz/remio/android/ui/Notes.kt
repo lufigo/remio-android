@@ -99,7 +99,7 @@ private fun rows(t: NoteTree, expanded: Set<String>, alwaysShared: Boolean): Lis
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun NotesScreen(vm: MainViewModel, initial: String = "", onBack: () -> Unit, onOpenTask: (String) -> Unit = {}, newNote: Int = 0, go: Pair<Int, String> = 0 to "", bar: Boolean = true, onPage: (String) -> Unit = {}, onSettings: () -> Unit = {}, onCalendar: () -> Unit = {}, onSearch: (Boolean) -> Unit = {}, onCollection: (String?) -> Unit = {}) {
+fun NotesScreen(vm: MainViewModel, initial: String = "", onBack: () -> Unit, onOpenTask: (String) -> Unit = {}, newNote: Boolean = false, onNewNote: () -> Unit = {}, go: String? = null, onGo: () -> Unit = {}, bar: Boolean = true, onPage: (String) -> Unit = {}, onSettings: () -> Unit = {}, onCalendar: () -> Unit = {}, onSearch: (Boolean) -> Unit = {}, onCollection: (String?) -> Unit = {}) {
     val auth = vm.auth.collectAsState().value as? Auth.LoggedIn ?: return
     val store = remember(auth.conn) { NotesStore(NotesApi(auth.conn), vm.notesCache) }
     val scope = rememberCoroutineScope()
@@ -116,22 +116,21 @@ fun NotesScreen(vm: MainViewModel, initial: String = "", onBack: () -> Unit, onO
 
     LaunchedEffect(store) { store.refresh() }
     // the rail's "new" and "search" buttons act on the notes while they are open
-    var seenNew by remember { mutableStateOf(newNote) }
-    var seenGo by remember { mutableStateOf(go.first) }
     /** A new note in the first collection that can be written to, opened at once. */
     suspend fun createNote() {
         val cid = (tree ?: store.tree.value)?.collections?.firstOrNull { it.canEdit }?.id ?: return
         store.create(cid, null, "note", "")?.let { id -> expanded = expanded + cid; stack = listOf(Page.Tree, Page.Note(id)) }
     }
     LaunchedEffect(newNote) {
-        if (newNote == seenNew) return@LaunchedEffect
-        seenNew = newNote
+        if (!newNote) return@LaunchedEffect
+        if (store.tree.value == null) store.refresh() // opened for this: the collections are not there yet
         createNote()
+        onNewNote() // only now: clearing it restarts this effect
     }
     LaunchedEffect(go) {
-        if (go.first == seenGo) return@LaunchedEffect
-        seenGo = go.first
-        stack = listOf(when (go.second) { "trash" -> Page.Trash; "props" -> Page.PropSettings; else -> Page.Tree })
+        val to = go ?: return@LaunchedEffect
+        stack = listOf(when (to) { "trash" -> Page.Trash; "props" -> Page.PropSettings; else -> Page.Tree })
+        onGo()
     }
     // the search offers the collection of the open note as its narrower scope
     val openNote = when (val p = page) { is Page.Note -> p.id; is Page.History -> p.id; is Page.Comments -> p.id; else -> null }
