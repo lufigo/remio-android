@@ -26,13 +26,14 @@ data class CalEvent(
 object CalendarMapping {
     const val MARKER = "-- remio --" // what follows is generated (tags, priority, subtasks) and never read back
     private const val DEFAULT_MINUTES = 30L
-    private val DONE_PREFIXES = listOf("Hotovo: ", "Done: ")
+    private const val DONE = "✓ " // a text character, not the emoji ✔ or ✅
+    private val DONE_PREFIXES = listOf(DONE, "Hotovo: ", "Done: ") // the words are what older versions wrote
 
-    /** Null when the task has no date: it is not in the calendar. `doneLabel` is the localized word in front of a completed task. */
-    fun taskToEvent(t: Task, zone: ZoneId, doneLabel: String, footer: List<String>): CalEvent? {
+    /** Null when the task has no date: it is not in the calendar. */
+    fun taskToEvent(t: Task, zone: ZoneId, footer: List<String>): CalEvent? {
         val date = t.remindDate?.let { runCatching { LocalDate.parse(it) }.getOrNull() } ?: return null
         val time = t.remindTime?.let { runCatching { LocalTime.parse(it) }.getOrNull() }
-        val title = (if (t.completedAt != null) "$doneLabel: " else "") + t.title
+        val title = (if (t.completedAt != null) DONE else "") + t.title
         val desc = buildString {
             append(t.notes.trimEnd())
             if (footer.isNotEmpty()) { if (isNotEmpty()) append("\n\n"); append(MARKER).append('\n').append(footer.joinToString("\n")) }

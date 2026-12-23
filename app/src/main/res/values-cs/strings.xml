@@ -160,7 +160,6 @@
     <string name="version">Verze %1$s</string>
     <string name="edit_list">Upravit seznam</string>
     <string name="save">Uložit</string>
-    <string name="cal_done">Hotovo</string>
     <string name="cal_untitled">Bez názvu</string>
     <string name="cal_list">Seznam: %1$s</string>
     <string name="cal_repeat_unsupported">remio takové opakování neumí. Událost byla obnovena.</string>
