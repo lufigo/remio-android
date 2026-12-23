@@ -140,8 +140,9 @@ private fun MainNav(vm: MainViewModel) {
     // rail layouts: the lists slide out over the panes (below LARGE) and the only "new task" button sits in the rail (D-053)
     var drawer by rememberSaveable { mutableStateOf(false) }
     var newTask by rememberSaveable { mutableStateOf(false) }
-    var newNote by rememberSaveable { mutableStateOf(0) }
-    var notesGo by remember { mutableStateOf(0 to "") }
+    // what the rail asked of the notes; they take it even when they open for it (from the settings)
+    var newNote by rememberSaveable { mutableStateOf(false) }
+    var notesGo by remember { mutableStateOf<String?>(null) }
     var notesPage by remember { mutableStateOf("tree") }
     val drawerOpen = drawer && (layout == Layout.MEDIUM || layout == Layout.EXPANDED)
     BackHandler(drawerOpen) { drawer = false }
@@ -168,7 +169,9 @@ private fun MainNav(vm: MainViewModel) {
         Row(Modifier.fillMaxSize().padding(pad)) {
             if (layout != Layout.COMPACT) {
                 val panes = Nav.panes(stack)
-                val sel = when (panes.overlay) { "settings" -> 3; else -> if (panes.view == "smart:today") 1 else 0 }
+                val module = Nav.module(stack)
+                val inSettings = panes.overlay?.let(::kindOf) == "settings"
+                val sel = when (panes.overlay?.let(::kindOf)) { "settings" -> 3; else -> if (panes.view == "smart:today") 1 else 0 }
                 // the destinations sit in the middle of the whole rail: the space under them also counts the header's height
                 var railHeader by remember { mutableStateOf(0) }
                 androidx.compose.material3.NavigationRail(
@@ -177,10 +180,8 @@ private fun MainNav(vm: MainViewModel) {
                         Column(Modifier.onSizeChanged { railHeader = it.height }, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             // module switcher above "new": the badge of the current module opens tasks and notes
                             var modules by remember { mutableStateOf(false) }
-                            val inNotes = panes.overlay?.let(::kindOf) == "notes"
-                            val mod = if (Nav.calTop(stack) != null) Module.CALENDAR else if (inNotes) Module.NOTES else Module.TASKS
-                            // the calendar shows the switcher's pill above its views
-                            if (mod != Module.CALENDAR) Box {
+                            val mod = when (module) { "calendar" -> Module.CALENDAR; "notes" -> Module.NOTES; else -> Module.TASKS }
+                            Box {
                                 Column(Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(16.dp)).clickable { modules = true }.padding(4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                                     ModuleBadge(mod, 40.dp); Ic(ic.chevronDown, size = 14.dp, tint = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
@@ -189,7 +190,14 @@ private fun MainNav(vm: MainViewModel) {
                                 }
                             }
                             androidx.compose.material3.FloatingActionButton(
-                                { drawer = false; when (mod) { Module.CALENDAR -> go("eventnew:"); Module.NOTES -> newNote++; else -> newTask = true } },
+                                {
+                                    drawer = false
+                                    when (mod) {
+                                        Module.CALENDAR -> { if (Nav.calTop(stack) == null) stack = "home|calendar:"; go("eventnew:") }
+                                        Module.NOTES -> { if (inSettings) stack = "home|notes:"; newNote = true }
+                                        else -> newTask = true
+                                    }
+                                },
                                 containerColor = if (mod == Module.CALENDAR) androidx.compose.material3.MaterialTheme.colorScheme.primaryContainer else mod.color,
                                 contentColor = if (mod == Module.CALENDAR) androidx.compose.material3.MaterialTheme.colorScheme.onPrimaryContainer else androidx.compose.ui.graphics.Color.White,
                             ) {
@@ -203,17 +211,20 @@ private fun MainNav(vm: MainViewModel) {
                         androidx.compose.ui.unit.IntOffset((space.width - size.width) / 2, ((space.height - size.height) / 2 - railHeader / 2).coerceAtLeast(0))
                     }
                     Box(Modifier.weight(1f), contentAlignment = railCenter) { Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    val inNotes = panes.overlay?.let(::kindOf) == "notes"
-                    if (Nav.calTop(stack) != null) {
+                    val settingsItem: @Composable () -> Unit = {
+                        NavigationRailItem(inSettings, { drawer = false; CalPanel.open.value = false; go("settings:") }, icon = { Ic(icons[3]) }, label = { Text(stringResource(labels[3]), maxLines = 1) })
+                    }
+                    if (module == "calendar") {
                         // calendar, bookings and free time; the views are switched inside the calendar (D-099)
                         val section by cvm.section.collectAsStateWithLifecycle()
                         val pending by cvm.bookingPending.collectAsStateWithLifecycle()
-                        for ((sec, icon, label) in SECTIONS) NavigationRailItem(section == sec, { CalPanel.open.value = false; cvm.section.value = sec; stack = "home|calendar:" }, icon = { SectionIcon(sec, icon, pending) }, label = { Text(stringResource(label), maxLines = 1) })
-                    } else if (inNotes) {
+                        for ((sec, icon, label) in SECTIONS) NavigationRailItem(!inSettings && section == sec, { CalPanel.open.value = false; cvm.section.value = sec; stack = "home|calendar:" }, icon = { SectionIcon(sec, icon, pending) }, label = { Text(stringResource(label), maxLines = 1) })
+                        settingsItem()
+                    } else if (module == "notes") {
                         // the tabs of the notes live here (one menu): collections, search, trash, properties, then the app settings
                         val tabs = listOf(Triple("tree", ic.folder, R.string.notes_collections), Triple("search", ic.search, R.string.search), Triple("trash", ic.trash, R.string.trash), Triple("props", ic.tag, R.string.notes_prop_settings))
-                        for ((name, icon, label) in tabs) NavigationRailItem(notesPage == name, { drawer = false; if (name == "search") openSearch(here = false) else notesGo = notesGo.first + 1 to name }, icon = { Ic(icon) }, label = { Text(stringResource(label), maxLines = 1) })
-                        NavigationRailItem(false, { drawer = false; stack = "home|settings" }, icon = { Ic(icons[3]) }, label = { Text(stringResource(labels[3])) })
+                        for ((name, icon, label) in tabs) NavigationRailItem(!inSettings && notesPage == name, { drawer = false; if (name == "search") openSearch(here = false) else { if (Nav.panes(stack).overlay?.let(::kindOf) != "notes") stack = "home|notes:"; notesGo = name } }, icon = { Ic(icon) }, label = { Text(stringResource(label), maxLines = 1) })
+                        settingsItem()
                     } else listOf(0, 1, 2, 3).forEach { i ->
                         NavigationRailItem(if (drawerOpen) i == 0 else sel == i, {
                             if (i == 0 && layout != Layout.LARGE) drawer = !drawer
@@ -272,13 +283,13 @@ private fun MainNav(vm: MainViewModel) {
                 } else {
                     val panes = Nav.panes(stack)
                     val calTop = Nav.calTop(stack)
-                    if (calTop != null) CalendarWide(vm, calTop, ::go, ::back, ::module, { go("search:") }, { stack = "home|settings" }, notify)
+                    if (calTop != null) CalendarWide(vm, calTop, ::go, ::back, ::module, { go("search:") }, { go("settings:") }, notify)
                     else when (panes.overlay?.let(::kindOf)) {
                         "settings" -> SettingsScreen(vm, onOpen = ::go)
                         "trash" -> TrashScreen(vm, onBack = ::back)
                         "account" -> AccountScreen(vm, cvm, onBack = ::back)
                         // keyed: a note picked in the search opens even when the notes are already on screen
-                        "notes" -> androidx.compose.runtime.key(panes.overlay) { NotesScreen(vm, panes.overlay!!.substringAfter(":"), onBack = ::back, onOpenTask = { go("task:$it") }, newNote = newNote, go = notesGo, bar = false, onPage = { notesPage = it }, onSearch = ::openSearch, onCollection = { openCollection = it }) }
+                        "notes" -> androidx.compose.runtime.key(panes.overlay) { NotesScreen(vm, panes.overlay!!.substringAfter(":"), onBack = ::back, onOpenTask = { go("task:$it") }, newNote = newNote, onNewNote = { newNote = false }, go = notesGo, onGo = { notesGo = null }, bar = false, onPage = { notesPage = it }, onSearch = ::openSearch, onCollection = { openCollection = it }) }
                         "tags" -> TagsScreen(vm, onBack = ::back, notify = notify)
                         "share" -> ShareScreen(vm, panes.overlay!!.substringAfter(":"), onBack = ::back)
                         "reminders" -> RemindersScreen(vm, panes.overlay!!.substringAfter(":") == "onboarding") { ui.edit().putBoolean("onboarded", true).apply(); back() }

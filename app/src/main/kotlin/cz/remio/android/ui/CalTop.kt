@@ -44,7 +44,7 @@ import java.util.Locale
 
 /** Module switcher, the month (or year) shown, today, search and the visible calendars. */
 @Composable
-fun CalTopBar(tab: CalTab, day: LocalDate, waiting: Boolean, name: String, onModule: (Module) -> Unit, onToday: () -> Unit, onSearch: () -> Unit, onCalendars: () -> Unit, onSettings: () -> Unit) {
+fun CalTopBar(tab: CalTab, day: LocalDate, waiting: Boolean, name: String, onModule: (Module) -> Unit, onToday: () -> Unit, onSearch: () -> Unit, onCalendars: () -> Unit, onSettings: () -> Unit, rail: Boolean = false) {
     // beside the chip and four buttons a phone has room only for the short month
     val narrow = LocalConfiguration.current.screenWidthDp < 480
     val locale = LocalConfiguration.current.locales[0]
@@ -56,10 +56,11 @@ fun CalTopBar(tab: CalTab, day: LocalDate, waiting: Boolean, name: String, onMod
     // beside a widened detail pane there is no room for the month next to the chip, so it gets its own line
     val wide = LocalConfiguration.current.screenWidthDp >= 600
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val squeezed = wide && maxWidth < 360.dp
+        val squeezed = wide && !rail && maxWidth < 360.dp
         Column {
             Row(Modifier.fillMaxWidth().height(64.dp).padding(start = 12.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                ModuleChip(Module.CALENDAR, onModule)
+                // with the rail the module switcher and the settings live there, as in tasks and notes
+                if (!rail) ModuleChip(Module.CALENDAR, onModule)
                 if (squeezed) Spacer(Modifier.weight(1f))
                 else Text(title, Modifier.weight(1f).padding(start = 10.dp), style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 IconButton(onToday, Modifier.size(40.dp)) { Ic(R.drawable.ic_calendar_event, description = stringResource(R.string.today)) }
@@ -70,7 +71,7 @@ fun CalTopBar(tab: CalTab, day: LocalDate, waiting: Boolean, name: String, onMod
                 }
                 // the same account button as in tasks and notes
                 val settings = stringResource(R.string.settings)
-                IconButton(onSettings, Modifier.size(40.dp).semantics { contentDescription = settings }) { Avatar(name.ifBlank { "?" }, 32) }
+                if (!rail) IconButton(onSettings, Modifier.size(40.dp).semantics { contentDescription = settings }) { Avatar(name.ifBlank { "?" }, 32) }
             }
             if (squeezed) Text(title, Modifier.padding(start = 16.dp, bottom = 8.dp), style = MaterialTheme.typography.titleMedium, maxLines = 1)
         }
