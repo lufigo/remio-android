@@ -4,6 +4,9 @@ import android.content.Intent
 import android.os.Build
 import android.provider.Settings
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.Checkbox
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -80,10 +83,18 @@ fun SettingsScreen(vm: MainViewModel, onOpen: (String) -> Unit, cvm: CalendarVie
     var themeDialog by remember { mutableStateOf(false) }
     var viewDialog by remember { mutableStateOf(false) }
     var calendarDialog by remember { mutableStateOf(false) }
+    var mirrorDialog by remember { mutableStateOf(false) }
+    var remindDialog by remember { mutableStateOf(false) }
+    val mirrored by vm.settings.mirrored.collectAsStateWithLifecycle()
+    val mirrorRemind by vm.settings.mirrorRemind.collectAsStateWithLifecycle()
+    val askMirror = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions()) { r ->
+        if (r.values.all { it }) mirrorDialog = true else vm.toast.value = R.string.cal_denied
+    }
     val defaultView by cvm.defaultView.collectAsStateWithLifecycle()
     val preferred by cvm.preferredCalendar.collectAsStateWithLifecycle()
     val calData by cvm.data.collectAsStateWithLifecycle()
     val writable = calData?.calendars.orEmpty().filter { it.canEdit }
+    val shownOnPhone = calData?.calendars.orEmpty().filter { it.id in mirrored }
     val failed = { vm.toast.value = R.string.err_generic }
     LaunchedEffect(Unit) { cvm.refreshPrefs() }
     val askCalendar = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions()) { r ->
@@ -151,6 +162,15 @@ fun SettingsScreen(vm: MainViewModel, onOpen: (String) -> Unit, cvm: CalendarVie
             GrpDivider()
             Fr(ic.cal, stringResource(R.string.set_cal_default), writable.find { it.id == preferred }?.name ?: stringResource(R.string.set_cal_first), subColor = onSv, onClick = { calendarDialog = true })
             GrpDivider()
+            Fr(ic.cal, stringResource(R.string.mirror_calendars), shownOnPhone.joinToString(", ") { it.name }.ifEmpty { stringResource(R.string.mirror_none) }, subColor = onSv, onClick = {
+                if (vm.mirror.hasPermission()) mirrorDialog = true
+                else askMirror.launch(arrayOf(android.Manifest.permission.READ_CALENDAR, android.Manifest.permission.WRITE_CALENDAR))
+            })
+            GrpDivider()
+            if (shownOnPhone.isNotEmpty()) {
+                Fr(ic.bell, stringResource(R.string.mirror_remind), stringResource(if (mirrorRemind) R.string.mirror_remind_both else R.string.mirror_remind_app), subColor = onSv, onClick = { remindDialog = true })
+                GrpDivider()
+            }
             Fr(ic.cal, stringResource(R.string.cal_mirror), stringResource(R.string.cal_mirror_text), subColor = onSv) {
                 Switch(calendarOn, { on ->
                     if (!on) vm.setCalendar(false)
@@ -194,6 +214,30 @@ fun SettingsScreen(vm: MainViewModel, onOpen: (String) -> Unit, cvm: CalendarVie
         stringResource(R.string.set_cal_default), listOf<Pair<String?, String>>(null to stringResource(R.string.set_cal_first)) + writable.map { it.id to it.name },
         preferred?.takeIf { id -> writable.any { it.id == id } }, { calendarDialog = false },
     ) { cvm.setPreferredCalendar(it, failed) }
+    if (mirrorDialog) AlertDialog(
+        { mirrorDialog = false }, title = { Text(stringResource(R.string.mirror_calendars)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Text(stringResource(R.string.mirror_note), style = MaterialTheme.typography.bodySmall, color = onSv)
+                for (c in calData?.calendars.orEmpty()) {
+                    val on = c.id in mirrored
+                    val toggle = { vm.settings.setMirrored(if (on) mirrored - c.id else mirrored + c.id) }
+                    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(on, role = Role.Checkbox) { toggle() }, verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(on, null)
+                        Column(Modifier.padding(start = 12.dp)) {
+                            Text(c.name)
+                            if (!c.canEdit) Text(stringResource(R.string.mirror_read_only), style = MaterialTheme.typography.bodySmall, color = onSv)
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton({ mirrorDialog = false }) { Text(stringResource(R.string.ok)) } },
+    )
+    if (remindDialog) ChoiceDialog(
+        stringResource(R.string.mirror_remind), listOf(false to stringResource(R.string.mirror_remind_app), true to stringResource(R.string.mirror_remind_both)),
+        mirrorRemind, { remindDialog = false },
+    ) { vm.settings.setMirrorRemind(it) }
     if (timeDialog) {
         val (h, m) = allDay.split(":").map { it.toIntOrNull() ?: 0 }
         val st = rememberTimePickerState(h, m, is24Hour = true)

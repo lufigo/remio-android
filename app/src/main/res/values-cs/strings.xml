@@ -162,6 +162,14 @@
     <string name="set_cal_view">Výchozí zobrazení</string>
     <string name="set_cal_default">Výchozí kalendář pro novou událost</string>
     <string name="set_cal_first">První zapisovatelný</string>
+    <string name="mirror_calendars">Kalendáře v telefonu</string>
+    <string name="mirror_none">Žádné</string>
+    <string name="mirror_note">Vybrané kalendáře se ukážou v Google Kalendáři a dalších aplikacích kalendáře a změny udělané tam se vrátí do remia.</string>
+    <string name="mirror_read_only">Jen ke čtení</string>
+    <string name="mirror_remind">Kdo upozorňuje</string>
+    <string name="mirror_remind_app">Jen remio</string>
+    <string name="mirror_remind_both">remio i kalendář telefonu</string>
+    <string name="mirror_held">Z kalendáře telefonu zmizelo najednou mnoho událostí, remio je proto nesmazalo a vrátilo je zpět.</string>
     <string name="cal_mirror">Zobrazit úkoly v kalendáři</string>
     <string name="cal_mirror_text">Úkoly s datem se ukážou v Google Kalendáři a dalších kalendářích, jeden kalendář na seznam. Úpravy tam změní úkol.</string>
     <string name="cal_denied">Přístup ke kalendáři nebyl povolen.</string>

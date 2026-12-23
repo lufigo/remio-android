@@ -60,6 +60,15 @@ class SettingsStore @Inject constructor(@ApplicationContext ctx: Context) {
     val defaultCalendar: StateFlow<String?> = _defaultCalendar.asStateFlow()
     fun setDefaultCalendar(v: String?) { prefs.edit { putString("defaultCalendar", v) }; _defaultCalendar.value = v }
 
+    /** remio calendars shown in the phone's calendar (D-119), and whether it rings for them too. */
+    private val _mirrored = MutableStateFlow(prefs.getStringSet("mirrored", emptySet())!!.toSet())
+    val mirrored: StateFlow<Set<String>> = _mirrored.asStateFlow()
+    fun setMirrored(v: Set<String>) { prefs.edit { putStringSet("mirrored", v) }; _mirrored.value = v }
+
+    private val _mirrorRemind = MutableStateFlow(prefs.getBoolean("mirrorRemind", false))
+    val mirrorRemind: StateFlow<Boolean> = _mirrorRemind.asStateFlow()
+    fun setMirrorRemind(v: Boolean) { prefs.edit { putBoolean("mirrorRemind", v) }; _mirrorRemind.value = v }
+
     private val _allDay = MutableStateFlow(prefs.getString("allDay", "09:00") ?: "09:00")
     val allDayTime: StateFlow<String> = _allDay.asStateFlow()
     fun setAllDayTime(v: String, @Suppress("UNUSED_PARAMETER") push: Boolean = true) {

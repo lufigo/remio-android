@@ -22,6 +22,7 @@ import java.util.concurrent.TimeUnit
 interface SyncDeps {
     fun session(): SessionManager
     fun calendar(): CalendarSync
+    fun mirror(): cz.remio.android.calendar.CalendarMirror
     fun settings(): cz.remio.android.auth.SettingsStore
 }
 
@@ -37,6 +38,7 @@ class SyncWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, 
         val a = deps.session().awaitReady() as? Auth.LoggedIn ?: return Result.success() // signed out: nothing to do
         a.repo.sync()
         deps.calendar().nudge() // picks up edits made in a calendar app while remio was closed
+        deps.mirror().nudge()
         return Result.success()
     }
 
