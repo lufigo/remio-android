@@ -2,11 +2,7 @@
 <resources>
     <string name="app_name">remio</string>
     <string name="login_title">Connect to your server</string>
-    <string name="login_intro">remio runs on your own server. Enter its address and sign in.</string>
     <string name="server_address">Server address</string>
-    <string name="server_check">Check server</string>
-    <string name="server_found_nover">Server found</string>
-    <string name="server_found">Server found · version %1$s</string>
     <string name="login_button">Sign in with PocketID</string>
     <string name="login_hint">A system browser opens. remio never sees your password.</string>
     <string name="login_again_title">Sign in again</string>
@@ -246,7 +242,6 @@
     <string name="clear">Clear</string>
     <string name="search_archive">Search the older archive too</string>
     <string name="archive_note_short">Completed tasks older than 90 days live only on the server and are fetched on request.</string>
-    <string name="login_note">Your server address comes from whoever runs the instance. The connection is always encrypted (HTTPS), an address without https:// is refused.</string>
     <string name="lists_header">Lists</string>
     <string name="tasks">Tasks</string>
     <string name="share_list">List sharing</string>
@@ -376,7 +371,6 @@
     <string name="notes_ph_text">Type here…</string>
     <string name="quick_first_list">Create the list “%1$s”</string>
     <string name="notes_pick">Pick a note</string>
-    <string name="login_signin">Sign in</string>
     <string name="auth_email">Email</string>
     <string name="auth_password">Password</string>
     <string name="auth_show_password">Show password</string>
@@ -883,4 +877,19 @@
     <plurals name="cal_people_count"><item quantity="one">%d person</item><item quantity="other">%d people</item></plurals>
     <string name="cal_series_delete_title">Delete repeating event</string>
     <string name="cal_alarm_add_more">Add another alert</string>
+    <string name="login_welcome">Welcome back</string>
+    <string name="login_welcome_text">Your tasks and plans are waiting.</string>
+    <string name="login_headline">Nothing important\ngets past you.</string>
+    <string name="login_art_text">Tasks, calendar and notes on your own server. They work offline too.</string>
+    <string name="login_card_task">Call the dentist</string>
+    <string name="login_card_task_detail">Urgent reminder · 9:00</string>
+    <string name="login_card_event">Lunch with Jane</string>
+    <string name="login_card_event_detail">12:00 – 13:00 · Personal</string>
+    <string name="email_example">name@example.com</string>
+    <string name="server_connect_title">Connect to your server</string>
+    <string name="server_connect_text">remio keeps your data on your own server. Its administrator gives you the address.</string>
+    <string name="server_note">Encrypted connection only (HTTPS). The app remembers the address.</string>
+    <string name="server_continue">Continue</string>
+    <string name="server_help">No server? How to install one</string>
+    <string name="server_change">Change</string>
 </resources>
