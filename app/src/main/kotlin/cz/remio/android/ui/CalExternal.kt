@@ -115,7 +115,7 @@ private fun whenText(iso: String?): String? = iso?.let { s ->
  * with an app password, then choose its calendars). [onAdded] gets the new calendar, to open its settings.
  */
 @Composable
-fun AddCalendarDialog(kind: AddKind, cvm: CalendarViewModel, onDismiss: () -> Unit, onAdded: (String) -> Unit) {
+fun AddCalendarDialog(kind: AddKind, cvm: CalendarViewModel, onDismiss: () -> Unit, onBack: () -> Unit, onAdded: (String) -> Unit) {
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<Int?>(null) }
@@ -128,6 +128,8 @@ fun AddCalendarDialog(kind: AddKind, cvm: CalendarViewModel, onDismiss: () -> Un
     var accounts by remember { mutableStateOf<List<CalDavAccount>>(emptyList()) }
     var account by remember { mutableStateOf<CalDavAccount?>(null) }
     var chosen by remember { mutableStateOf(setOf<String>()) }
+    var color by remember { mutableStateOf(cvm.nextColor()) }
+    var every by remember { mutableStateOf(60) }
     LaunchedEffect(kind) {
         when (kind) {
             AddKind.HOLIDAYS -> when (val r = cvm.holidayRegions()) {
@@ -154,7 +156,7 @@ fun AddCalendarDialog(kind: AddKind, cvm: CalendarViewModel, onDismiss: () -> Un
     val acc = account
     FormSheet(stringResource(title), { if (!busy) onDismiss() }, action = {
             when {
-                kind == AddKind.SUBSCRIPTION -> Button({ run({ cvm.subscribe(url.trim(), name.trim().ifEmpty { null }) }) { onAdded(it.calendarId) } }, enabled = !busy && url.isNotBlank()) {
+                kind == AddKind.SUBSCRIPTION -> Button({ run({ cvm.subscribe(url.trim(), name.trim().ifEmpty { null }) }) { cvm.setUpSubscription(it.calendarId, color, every); onAdded(it.calendarId) } }, enabled = !busy && url.isNotBlank()) {
                     Text(stringResource(if (busy) R.string.cal_sub_loading else R.string.cal_subscribe))
                 }
                 kind == AddKind.HOLIDAYS -> Button({ region?.let { r -> run({ cvm.addHolidays(r) }) { onAdded(it.calendarId) } } }, enabled = !busy && region != null) {
@@ -171,14 +173,20 @@ fun AddCalendarDialog(kind: AddKind, cvm: CalendarViewModel, onDismiss: () -> Un
                     Text(stringResource(if (busy) R.string.cal_sub_loading else R.string.cal_caldav_sign_in))
                 }
             }
-    }) {
+    }, full = true, onBack = onBack) {
                 when {
                     kind == AddKind.SUBSCRIPTION -> {
-                        Text(stringResource(R.string.cal_sub_hint), style = MaterialTheme.typography.bodyMedium)
-                        OutlinedTextField(url, { url = it.take(2048) }, label = { Text(stringResource(R.string.cal_sub_url)) }, placeholder = { Text("https://… / webcal://…") },
+                        OutlinedTextField(url, { url = it.take(2048) }, label = { Text(stringResource(R.string.cal_sub_url)) }, placeholder = { Text("webcal://…") },
                             singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri), modifier = Modifier.fillMaxWidth())
                         OutlinedTextField(name, { name = it.take(200) }, label = { Text(stringResource(R.string.cal_name)) }, placeholder = { Text(stringResource(R.string.cal_sub_name_auto)) },
                             singleLine = true, modifier = Modifier.fillMaxWidth())
+                        ColorSwatches(color) { color = it }
+                        val minutes = stringResource(R.string.cal_every_min, 0)
+                        Grp(bleed()) {
+                            val labels = INTERVALS.associateWith { intervalText(it) }
+                            PickRow(stringResource(R.string.cal_refresh_every), every, INTERVALS, { labels[it] ?: minutes }, ic.refresh) { every = it }
+                        }
+                        Text(stringResource(R.string.cal_sub_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     kind == AddKind.HOLIDAYS -> {
                         Text(stringResource(R.string.cal_holidays_hint), style = MaterialTheme.typography.bodyMedium)
@@ -212,11 +220,10 @@ fun AddCalendarDialog(kind: AddKind, cvm: CalendarViewModel, onDismiss: () -> Un
                             }
                             Text(stringResource(R.string.cal_caldav_other), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
-                        Text(stringResource(R.string.cal_caldav_hint), style = MaterialTheme.typography.bodyMedium)
                         OutlinedTextField(url, { url = it.take(2048) }, label = { Text(stringResource(R.string.cal_caldav_server)) }, placeholder = { Text("https://cloud.example.com") },
                             singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri), modifier = Modifier.fillMaxWidth())
                         OutlinedTextField(user, { user = it.take(500) }, label = { Text(stringResource(R.string.cal_caldav_user)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                        OutlinedTextField(password, { password = it.take(1000) }, label = { Text(stringResource(R.string.cal_caldav_password)) }, singleLine = true,
+                        OutlinedTextField(password, { password = it.take(1000) }, label = { Text(stringResource(R.string.cal_caldav_password)) }, placeholder = { Text(stringResource(R.string.cal_caldav_pw_ph)) }, singleLine = true,
                             visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password), modifier = Modifier.fillMaxWidth())
                         Text(stringResource(R.string.cal_caldav_pw_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
@@ -265,7 +272,7 @@ fun SourceSection(c: CalendarT, cvm: CalendarViewModel, onGone: () -> Unit) {
             busy = false
         }
     }
-    SectionLabel(stringResource(R.string.cal_source), height = 32.dp, bottom = 4.dp)
+    CalLabel(stringResource(R.string.cal_source))
     Grp {
         when (c.kind) {
             "holidays" -> Fr(R.drawable.ic_world, stringResource(R.string.cal_kind_holidays), sub = stringResource(R.string.cal_holidays_source), subColor = scheme.onSurfaceVariant)
@@ -376,7 +383,7 @@ fun AttendeesSection(o: Occ, d: CalData, cvm: CalendarViewModel, att: Attendees?
     // invitations by e-mail (D-107): asked once, the switch is the admin's and SMTP the server's
     var mail by remember { mutableStateOf<cz.remio.core.net.Invitations?>(null) }
     LaunchedEffect(canInvite) { if (canInvite) mail = cvm.invitations() }
-    SectionLabel(stringResource(R.string.cal_attendees), height = 32.dp, bottom = 4.dp)
+    CalLabel(stringResource(R.string.cal_attendees))
     Grp {
         att?.organizer?.let { org ->
             Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {

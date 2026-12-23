@@ -456,7 +456,7 @@
     <string name="cal_add_sub_hint">An .ics subscription, read only</string>
     <string name="cal_add_holidays_hint">By country</string>
     <string name="cal_add_caldav_hint">iCloud, Nextcloud, Fastmail</string>
-    <string name="cal_add_file_hint">Import an .ics file</string>
+    <string name="cal_add_file_hint">Import .ics</string>
     <string name="cal_week">Week</string>
     <string name="cal_year">Year</string>
     <plurals name="cal_more"><item quantity="one">%d more</item><item quantity="other">%d more</item></plurals>
@@ -472,14 +472,11 @@
     <string name="cal_my">My calendars</string>
     <string name="cal_shared">Shared with me</string>
     <string name="cal_new_calendar">New calendar</string>
-    <string name="cal_edit_calendar">Edit calendar</string>
     <string name="cal_name">Name</string>
     <string name="cal_deleted">Calendar “%s” deleted</string>
     <string name="cal_role_busy">busy only</string>
     <string name="cal_role_read">read only</string>
-    <string name="cal_series_title">Repeating event</string>
-    <string name="cal_series_edit">Change only this event or the following ones too?</string>
-    <string name="cal_series_delete">Delete only this event or the following ones too?</string>
+    <string name="cal_series_title">Edit repeating event</string>
     <string name="cal_this_one">Just this one</string>
     <string name="cal_following">This and following</string>
     <string name="cal_all">All events</string>
@@ -492,7 +489,6 @@
     <string name="cal_navigate">Navigate</string>
     <string name="cal_join">Join</string>
     <string name="cal_urgent_alarm">Urgent, as an alarm</string>
-    <string name="cal_shared_calendar">Shared calendar</string>
     <string name="cal_new_event">New event</string>
     <string name="cal_edit_event">Edit event</string>
     <string name="cal_title_hint">Title</string>
@@ -548,7 +544,7 @@
     <string name="cal_leave_text">Its events disappear from your calendar. The owner can invite you again.</string>
     <string name="cal_left">You left “%s”</string>
     <string name="cal_my_settings">My settings</string>
-    <string name="cal_notify_changes">Notify me of changes</string>
+    <string name="cal_notify_changes">Notify me about changes by others</string>
     <string name="cal_notify_note">When someone else adds, changes or deletes an event in this calendar.</string>
     <string name="cal_default_timed">Default alert</string>
     <string name="cal_default_all_day">Default alert, all-day events</string>
@@ -573,7 +569,6 @@
     <string name="cal_ics_fetched">Last read %s</string>
     <string name="cal_ics_never">Not read yet</string>
     <string name="cal_ics_disabled">The administrator turned ICS links off.</string>
-    <string name="cal_import">Import .ics</string>
     <string name="cal_import_title">Import events</string>
     <string name="cal_import_counts">%1$d new · %2$d changed · %3$d unchanged</string>
     <string name="cal_import_into">Import into</string>
@@ -593,20 +588,19 @@
     <plurals name="cal_imported"><item quantity="one">%d event imported</item><item quantity="other">%d events imported</item></plurals>
     <string name="cal_offline_action">This needs a connection to the server.</string>
     <string name="cal_add_cal">Add calendar</string>
-    <string name="cal_add_sub">Subscribe to an address</string>
+    <string name="cal_add_sub">From an address</string>
     <string name="cal_add_holidays">Holidays</string>
-    <string name="cal_add_caldav">Connect a CalDAV account</string>
-    <string name="cal_sub_hint">The address of an .ics calendar (Google, iCloud, Outlook, timetables). The server fetches it and the events are read-only.</string>
+    <string name="cal_add_caldav">CalDAV account</string>
+    <string name="cal_sub_hint">Google, iCloud, Outlook and school timetables give an .ics address. The server downloads the events and they are read only.</string>
     <string name="cal_sub_url">Address</string>
-    <string name="cal_sub_name_auto">from the calendar</string>
+    <string name="cal_sub_name_auto">Taken from the calendar</string>
     <string name="cal_sub_loading">Loading…</string>
     <string name="cal_subscribe">Subscribe</string>
     <string name="cal_holidays_hint">Public holidays as a read-only calendar. Later years are added on their own.</string>
-    <string name="cal_caldav_hint">Nextcloud, iCloud, Fastmail, Radicale and others. Events change in remio, offline too, and the changes are written back to the server.</string>
     <string name="cal_caldav_server">Server</string>
     <string name="cal_caldav_user">User</string>
-    <string name="cal_caldav_password">Password</string>
-    <string name="cal_caldav_pw_hint">Use an app password, not the account\'s main one. remio stores it encrypted and never shows it.</string>
+    <string name="cal_caldav_password">App password</string>
+    <string name="cal_caldav_pw_hint">remio stores the password encrypted and never shows it.</string>
     <string name="cal_caldav_sign_in">Sign in</string>
     <string name="cal_caldav_other">Or another account:</string>
     <string name="cal_caldav_choose">Calendars on %s:</string>
@@ -762,6 +756,7 @@
     <string name="bk_counted_off">Turn on free time to choose calendars.</string>
     <string name="bk_who_sees">Who sees your busy time</string>
     <string name="bk_vis_nobody">Nobody</string>
+    <string name="bk_vis_instance_short">Server</string>
     <string name="bk_vis_instance">People on this server</string>
     <string name="bk_who_sees_hint">They see busy blocks only, without titles. Booking pages work with Nobody too.</string>
     <string name="bk_free_busy_off">The server admin turned off Find a time.</string>
@@ -770,7 +765,6 @@
     <string name="bk_zone">Time zone</string>
     <string name="bk_hours_hint">Meeting types that follow working hours offer only these times.</string>
     <string name="bk_bad_range">The end must be after the start.</string>
-    <string name="bk_name">Name</string>
     <string name="bk_title_ph">E.g. Consultation</string>
     <string name="bk_description">Description for the guest</string>
     <string name="bk_description_ph">What to prepare, what it is about…</string>
@@ -784,7 +778,6 @@
     <string name="bk_video_hint">Call link, the guest sees it after confirmation</string>
     <string name="bk_phone">Phone</string>
     <string name="bk_place_ph">Address</string>
-    <string name="bk_hosts">Hosts</string>
     <string name="bk_collective_hint">Only times when all hosts are free.</string>
     <string name="bk_rr_hint">Bookings rotate between hosts.</string>
     <string name="bk_add_host">Add a host from remio</string>
@@ -877,4 +870,18 @@
     <string name="search_new_event">Create event “%1$s”</string>
     <string name="search_new_note">Create note “%1$s”</string>
     <string name="notes_search">Search</string>
+    <string name="cal_add_file">From a file</string>
+    <string name="cal_caldav_pw_ph">Not your main account password</string>
+    <string name="cal_defaults_head">Defaults for new events</string>
+    <string name="cal_mine_head">Just for me · new events</string>
+    <string name="cal_reminder">Alert</string>
+    <string name="cal_all_day_events">All-day events</string>
+    <string name="cal_sharing">Sharing</string>
+    <string name="cal_apps_link">Apps and .ics link</string>
+    <string name="cal_source_link">Source and .ics link</string>
+    <string name="cal_delete_calendar">Delete calendar</string>
+    <string name="cal_shared_tag">shared</string>
+    <plurals name="cal_people_count"><item quantity="one">%d person</item><item quantity="other">%d people</item></plurals>
+    <string name="cal_series_delete_title">Delete repeating event</string>
+    <string name="cal_alarm_add_more">Add another alert</string>
 </resources>

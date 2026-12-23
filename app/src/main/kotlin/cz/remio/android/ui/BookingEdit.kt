@@ -1,5 +1,9 @@
 package cz.remio.android.ui
 
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.graphics.Color
+import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.material3.TextField
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -87,13 +91,32 @@ private val MAX_PER_DAY = listOf<Int?>(null, 1, 2, 3, 4, 6, 8)
 
 /** A row whose value opens a menu of choices. */
 @Composable
-private fun <T> PickRow(title: String, value: T, options: List<T>, label: @Composable (T) -> String, icon: Int? = null, onPick: (T) -> Unit) {
+fun <T> PickRow(title: String, value: T, options: List<T>, label: @Composable (T) -> String, icon: Int? = null, onPick: (T) -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box {
-        Fr(icon, title, onClick = { open = true }) { Value(label(value)) }
+        Fr(icon, title, onClick = { open = true }) { PickValue(label(value)) }
         DropdownMenu(open, { open = false }) {
             for (o in options) DropdownMenuItem({ Text(label(o)) }, { open = false; onPick(o) }, trailingIcon = if (o == value) ({ Ic(ic.check) }) else null)
         }
+    }
+}
+
+/** The chosen value with the arrow of a menu (`.v`). */
+@Composable
+private fun PickValue(text: String) {
+    Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 180.dp))
+    Ic(ic.chevronDown, tint = MaterialTheme.colorScheme.primary, size = 18.dp)
+}
+
+/** A field that is a row of its group, without an outline. */
+@Composable
+private fun FieldRow(icon: Int, value: String, hint: String, lines: Int = 1, onChange: (String) -> Unit) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(start = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+        Ic(icon, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        TextField(
+            value, onChange, Modifier.weight(1f), placeholder = { Text(hint) }, singleLine = lines == 1, maxLines = lines,
+            colors = TextFieldDefaults.colors(focusedContainerColor = Color.Transparent, unfocusedContainerColor = Color.Transparent, focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent),
+        )
     }
 }
 
@@ -143,19 +166,20 @@ fun BookingTypeScreen(id: String?, d: CalData, cvm: CalendarViewModel, onClose: 
     }) {
         if (gone) { Note(stringResource(R.string.bk_type_gone)); return@BkPage }
         val x = draft ?: return@BkPage
-        OutlinedTextField(x.title, { draft = x.copy(title = it.take(200)) }, Modifier.fillMaxWidth().padding(horizontal = 16.dp), singleLine = true,
-            label = { Text(stringResource(R.string.bk_name)) }, placeholder = { Text(stringResource(R.string.bk_title_ph)) })
-        OutlinedTextField(x.description, { draft = x.copy(description = it.take(2000)) }, Modifier.fillMaxWidth().padding(16.dp), minLines = 2,
-            label = { Text(stringResource(R.string.bk_description)) }, placeholder = { Text(stringResource(R.string.bk_description_ph)) })
+        Grp {
+            FieldRow(ic.edit, x.title, stringResource(R.string.bk_title_ph)) { draft = x.copy(title = it.take(200)) }
+            GrpDivider()
+            FieldRow(R.drawable.ic_align_left, x.description, stringResource(R.string.bk_description_ph), lines = 4) { draft = x.copy(description = it.take(2000)) }
+        }
         Grp {
             PickRow(stringResource(R.string.bk_duration), x.duration, (DURATIONS + x.duration).distinct().sorted(), { durText(ctx, it) }, ic.clock) { draft = x.copy(duration = it) }
             GrpDivider()
             Box {
                 var open by remember { mutableStateOf(false) }
                 val c = d.calMap[x.calendarId]
-                Fr(title = c?.name ?: stringResource(R.string.bk_pick_calendar), onClick = { open = true }, leading = {
+                Fr(title = stringResource(R.string.cal_calendar), onClick = { open = true }, leading = {
                     if (c != null) Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) { Box(Modifier.size(12.dp).clip(CircleShape).background(calColor(c.color))) } else Ic(ic.cal)
-                }) { Value("") }
+                }) { PickValue(c?.name ?: stringResource(R.string.bk_pick_calendar)) }
                 DropdownMenu(open, { open = false }) {
                     for (k in cals) DropdownMenuItem({ Text(k.name) }, { open = false; draft = x.copy(calendarId = k.id) },
                         leadingIcon = { Box(Modifier.size(12.dp).clip(CircleShape).background(calColor(k.color))) })
@@ -167,7 +191,6 @@ fun BookingTypeScreen(id: String?, d: CalData, cvm: CalendarViewModel, onClose: 
             if (x.locKind != "none") OutlinedTextField(x.location, { draft = x.copy(location = it.take(500)) }, Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 12.dp), singleLine = true,
                 placeholder = { Text(stringResource(when (x.locKind) { "video" -> R.string.bk_video_hint; "phone" -> R.string.bk_phone; else -> R.string.bk_place_ph })) })
         }
-        SectionLabel(stringResource(R.string.bk_hosts))
         val modes = listOf("solo" to R.string.bk_solo, "collective" to R.string.bk_collective, "round_robin" to R.string.bk_round_robin)
         SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 8.dp)) {
             modes.forEachIndexed { i, (m, label) ->
@@ -190,7 +213,7 @@ fun BookingTypeScreen(id: String?, d: CalData, cvm: CalendarViewModel, onClose: 
             }
             Note(stringResource(R.string.bk_hosts_hint))
         }
-        SectionLabel(stringResource(R.string.bk_availability))
+        CalLabel(stringResource(R.string.bk_availability))
         Grp {
             Fr(title = stringResource(R.string.bk_when), sub = stringResource(if (x.hours == null) R.string.bk_when_hint else R.string.bk_own_hours), subColor = onSv, onClick = { BookingNav.open(BookingNav.Free) }) {
                 if (x.hours != null) TextButton({ draft = x.copy(hours = null) }) { Text(stringResource(R.string.bk_use_work_hours)) } else Value("")
@@ -204,7 +227,7 @@ fun BookingTypeScreen(id: String?, d: CalData, cvm: CalendarViewModel, onClose: 
             GrpDivider()
             PickRow(stringResource(R.string.bk_max_per_day), x.maxPerDay, (MAX_PER_DAY + x.maxPerDay).distinct(), { it?.toString() ?: res.getString(R.string.bk_unlimited) }) { draft = x.copy(maxPerDay = it) }
         }
-        SectionLabel(stringResource(R.string.bk_confirm))
+        CalLabel(stringResource(R.string.bk_confirm))
         Grp {
             Fr(title = stringResource(R.string.bk_approval), sub = stringResource(R.string.bk_approval_hint), subColor = onSv) { Switch(x.approval, { draft = x.copy(approval = it) }) }
             GrpDivider()
@@ -214,7 +237,7 @@ fun BookingTypeScreen(id: String?, d: CalData, cvm: CalendarViewModel, onClose: 
                 PickRow(stringResource(R.string.bk_change_until), x.changeNotice, (NOTICES + x.changeNotice).distinct().sorted(), { noticeText(it) }) { draft = x.copy(changeNotice = it) }
             }
         }
-        SectionLabel(stringResource(R.string.bk_questions))
+        CalLabel(stringResource(R.string.bk_questions))
         Grp {
             Fr(ic.message, stringResource(R.string.bk_name_email), sub = stringResource(R.string.bk_always), subColor = onSv)
             x.questions.forEachIndexed { i, q ->
@@ -236,7 +259,7 @@ fun BookingTypeScreen(id: String?, d: CalData, cvm: CalendarViewModel, onClose: 
                 Fr(title = stringResource(R.string.bk_add_question), onClick = { draft = x.copy(questions = x.questions + BookingQuestion(label = "")) }, leading = { Ic(ic.plus, tint = MaterialTheme.colorScheme.primary) })
             }
         }
-        SectionLabel(stringResource(R.string.bk_link))
+        CalLabel(stringResource(R.string.bk_link))
         Grp {
             Fr(title = stringResource(R.string.bk_page_on)) { Switch(x.enabled, { draft = x.copy(enabled = it) }) }
             val t = type

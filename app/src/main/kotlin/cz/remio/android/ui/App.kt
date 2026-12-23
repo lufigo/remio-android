@@ -298,7 +298,7 @@ private fun MainNav(vm: MainViewModel) {
             onClose = { search = null },
         )
     }
-    SeriesSheet(cvm) // the series question of the calendar, wherever it was asked from
+    SeriesDialog(cvm) // the series question of the calendar, wherever it was asked from
     val data by vm.data.collectAsStateWithLifecycle()
     val d = data
     if (newTask && layout != Layout.COMPACT && d != null) {

@@ -85,6 +85,47 @@ private fun shortTime(iso: String?): String? = iso?.let { s ->
     runCatching { Instant.parse(s).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)) }.getOrNull()
 }
 
+/** A calendar's settings (design "Nastavení kalendáře"): its look, my alerts, and the way to sharing and the link. */
+@Composable
+fun CalSettingsSheet(c: CalendarT, cvm: CalendarViewModel, onDismiss: () -> Unit, onShare: () -> Unit, onDelete: () -> Unit) {
+    val ctx = LocalContext.current
+    val res = androidx.compose.ui.platform.LocalResources.current
+    val scheme = MaterialTheme.colorScheme
+    val owner = c.role == Role.OWNER
+    var name by remember(c.id) { mutableStateOf(c.name) }
+    var color by remember(c.id) { mutableStateOf(c.color) }
+    var people by remember(c.id) { mutableStateOf<Int?>(null) }
+    LaunchedEffect(c.id) { people = cvm.members(c)?.size }
+    FormSheet(c.name, onDismiss, full = true, action = {
+        Button({
+            if (owner && name.isNotBlank() && (name.trim() != c.name || color != c.color)) cvm.updateCalendar(c, name, color)
+            onDismiss()
+        }) { Text(stringResource(R.string.cal_done)) }
+    }) {
+        if (owner) {
+            OutlinedTextField(name, { name = it.take(200) }, label = { Text(stringResource(R.string.cal_name)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            ColorSwatches(color) { color = it }
+        }
+        CalLabel(stringResource(R.string.cal_mine_head))
+        Grp(bleed()) {
+            PickRow(stringResource(R.string.cal_reminder), c.defaultAlarms.timed.firstOrNull(), listOf<Int?>(null) + TIMED_ALARMS, { m -> m?.let { alarmLabel(ctx, it, false) } ?: res.getString(R.string.cal_none) }, ic.bell) { cvm.setDefaultAlarm(c, false, it) }
+            GrpDivider()
+            PickRow(stringResource(R.string.cal_all_day_events), c.defaultAlarms.allDay.firstOrNull(), listOf<Int?>(null) + ALL_DAY_ALARMS, { m -> m?.let { alarmLabel(ctx, it, true) } ?: res.getString(R.string.cal_none) }, ic.cal) { cvm.setDefaultAlarm(c, true, it) }
+        }
+        Grp(bleed()) { Fr(title = stringResource(R.string.cal_notify_changes)) { Switch(c.notifyChanges, { cvm.setNotify(c, it) }) } }
+        Grp(bleed()) {
+            Fr(ic.users, stringResource(R.string.cal_sharing), onClick = onShare) {
+                people?.let { Text(androidx.compose.ui.res.pluralStringResource(R.plurals.cal_people_count, it, it), style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant) }
+            }
+            if (owner || c.kind != "default" && c.kind != "local") {
+                GrpDivider()
+                Fr(ic.link, stringResource(if (c.kind == "default" || c.kind == "local") R.string.cal_apps_link else R.string.cal_source_link), onClick = onShare) { Value("") }
+            }
+        }
+        if (owner && c.kind != "default") Grp(bleed()) { Fr(ic.trash, stringResource(R.string.cal_delete_calendar), titleColor = scheme.error, onClick = onDelete) }
+    }
+}
+
 /**
  * Sharing and settings of a calendar (D-091, D-092, D-093): its people and their roles, the user's own notices and
  * default alerts, and for the owner the secret ICS link. The people and the link go over REST, the rest through sync.
@@ -117,7 +158,7 @@ fun CalShareScreen(calId: String, onBack: () -> Unit, cvm: CalendarViewModel = h
                 Text(c.name, style = MaterialTheme.typography.headlineSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
 
-            SectionLabel(stringResource(R.string.cal_people), height = 32.dp, bottom = 4.dp)
+            CalLabel(stringResource(R.string.cal_people))
             Grp {
                 members?.forEachIndexed { i, m ->
                     if (i > 0) GrpDivider()
@@ -138,7 +179,7 @@ fun CalShareScreen(calId: String, onBack: () -> Unit, cvm: CalendarViewModel = h
                 }
             }
 
-            SectionLabel(stringResource(R.string.cal_my_settings), height = 32.dp, bottom = 4.dp)
+            CalLabel(stringResource(R.string.cal_my_settings))
             Grp {
                 Fr(ic.bell, stringResource(R.string.cal_notify_changes), sub = stringResource(R.string.cal_notify_note), subColor = scheme.onSurfaceVariant) { Switch(c.notifyChanges, { cvm.setNotify(c, it) }) }
                 GrpDivider()
@@ -251,7 +292,7 @@ private fun IcsSection(c: CalendarT, cvm: CalendarViewModel) {
     var ask by remember { mutableStateOf<String?>(null) } // "replace" | "off" | "detail"
     LaunchedEffect(c.id) { feed = cvm.icsFeed(c) }
     val f = feed ?: return
-    SectionLabel(stringResource(R.string.cal_ics), height = 32.dp, bottom = 4.dp)
+    CalLabel(stringResource(R.string.cal_ics))
     if (!f.available) { Note(stringResource(R.string.cal_ics_disabled)); return }
     Grp {
         if (!f.enabled) Fr(ic.link, stringResource(R.string.cal_ics_create), onClick = {
@@ -440,7 +481,7 @@ fun TaskCalendarLinks(t: Task, onOpen: (String) -> Unit, cvm: CalendarViewModel 
     val d = cvm.data.collectAsStateWithLifecycle().value ?: return
     val ctx = LocalContext.current
     val linked = d.linked("task", t.id)
-    SectionLabel(stringResource(R.string.cal_section), height = 32.dp, bottom = 4.dp)
+    CalLabel(stringResource(R.string.cal_section))
     Grp {
         for (l in linked) {
             val ev = d.events.find { it.id == l.id } ?: continue

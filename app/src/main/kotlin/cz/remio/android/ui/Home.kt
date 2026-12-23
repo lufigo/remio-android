@@ -247,8 +247,8 @@ fun ListIcon(icon: cz.remio.core.model.TablerIndex.Icon?, size: androidx.compose
 
 /** The modules of the suite with their colour and icon, the same as on the web (Sidebar.svelte). */
 enum class Module(val color: Color, @androidx.annotation.DrawableRes val icon: Int, @androidx.annotation.StringRes val label: Int) {
-    TASKS(TasksColor, R.drawable.ic_check, R.string.tasks),
-    NOTES(NotesColor, R.drawable.ic_notes, R.string.notes_title),
+    TASKS(TasksColor, R.drawable.ic_list_check, R.string.tasks),
+    NOTES(NotesColor, R.drawable.ic_file, R.string.notes_title),
     CALENDAR(CalendarColor, R.drawable.ic_calendar, R.string.cal_title),
 }
 

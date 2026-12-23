@@ -456,7 +456,7 @@
     <string name="cal_add_sub_hint">Odběr .ics, jen ke čtení</string>
     <string name="cal_add_holidays_hint">Podle země</string>
     <string name="cal_add_caldav_hint">iCloud, Nextcloud, Fastmail</string>
-    <string name="cal_add_file_hint">Import souboru .ics</string>
+    <string name="cal_add_file_hint">Import .ics</string>
     <string name="cal_week">Týden</string>
     <string name="cal_year">Rok</string>
     <plurals name="cal_more"><item quantity="one">%d další</item><item quantity="few">%d další</item><item quantity="many">%d dalších</item><item quantity="other">%d dalších</item></plurals>
@@ -472,14 +472,11 @@
     <string name="cal_my">Moje kalendáře</string>
     <string name="cal_shared">Sdílené se mnou</string>
     <string name="cal_new_calendar">Nový kalendář</string>
-    <string name="cal_edit_calendar">Upravit kalendář</string>
     <string name="cal_name">Název</string>
     <string name="cal_deleted">Kalendář „%s“ smazán</string>
     <string name="cal_role_busy">obsazeno</string>
     <string name="cal_role_read">jen čtení</string>
-    <string name="cal_series_title">Opakovaná událost</string>
-    <string name="cal_series_edit">Změnit jen tuto událost, nebo i další?</string>
-    <string name="cal_series_delete">Smazat jen tuto událost, nebo i další?</string>
+    <string name="cal_series_title">Upravit opakovanou událost</string>
     <string name="cal_this_one">Jen tato</string>
     <string name="cal_following">Tato a další</string>
     <string name="cal_all">Celá série</string>
@@ -492,7 +489,6 @@
     <string name="cal_navigate">Navigovat</string>
     <string name="cal_join">Připojit</string>
     <string name="cal_urgent_alarm">Naléhavé, jako alarm</string>
-    <string name="cal_shared_calendar">Sdílený kalendář</string>
     <string name="cal_new_event">Nová událost</string>
     <string name="cal_edit_event">Upravit událost</string>
     <string name="cal_title_hint">Název</string>
@@ -548,7 +544,7 @@
     <string name="cal_leave_text">Jeho události zmizí z vašeho kalendáře. Vlastník vás může pozvat znovu.</string>
     <string name="cal_left">Opustili jste „%s“</string>
     <string name="cal_my_settings">Moje nastavení</string>
-    <string name="cal_notify_changes">Upozornit na změny</string>
+    <string name="cal_notify_changes">Upozornit na změny od ostatních</string>
     <string name="cal_notify_note">Když někdo jiný v tomto kalendáři přidá, změní nebo smaže událost.</string>
     <string name="cal_default_timed">Výchozí upozornění</string>
     <string name="cal_default_all_day">Výchozí upozornění, celodenní události</string>
@@ -573,7 +569,6 @@
     <string name="cal_ics_fetched">Naposledy načteno %s</string>
     <string name="cal_ics_never">Zatím nenačteno</string>
     <string name="cal_ics_disabled">Správce odkazy ICS vypnul.</string>
-    <string name="cal_import">Importovat .ics</string>
     <string name="cal_import_title">Import událostí</string>
     <string name="cal_import_counts">%1$d nové · %2$d změněné · %3$d beze změny</string>
     <string name="cal_import_into">Importovat do</string>
@@ -593,20 +588,19 @@
     <plurals name="cal_imported"><item quantity="one">Importována %d událost</item><item quantity="few">Importovány %d události</item><item quantity="many">Importováno %d události</item><item quantity="other">Importováno %d událostí</item></plurals>
     <string name="cal_offline_action">Na tohle je potřeba spojení se serverem.</string>
     <string name="cal_add_cal">Přidat kalendář</string>
-    <string name="cal_add_sub">Odebírat z adresy</string>
+    <string name="cal_add_sub">Z adresy</string>
     <string name="cal_add_holidays">Svátky</string>
-    <string name="cal_add_caldav">Připojit účet CalDAV</string>
-    <string name="cal_sub_hint">Adresa kalendáře ve formátu .ics (Google, iCloud, Outlook, rozvrhy). Server ji stahuje sám a události jsou jen ke čtení.</string>
+    <string name="cal_add_caldav">Účet CalDAV</string>
+    <string name="cal_sub_hint">Adresu .ics dává Google, iCloud, Outlook i školní rozvrhy. Události stahuje server a jsou jen ke čtení.</string>
     <string name="cal_sub_url">Adresa</string>
-    <string name="cal_sub_name_auto">podle kalendáře</string>
+    <string name="cal_sub_name_auto">Převezme se z kalendáře</string>
     <string name="cal_sub_loading">Načítám…</string>
     <string name="cal_subscribe">Odebírat</string>
     <string name="cal_holidays_hint">Státní svátky jako kalendář jen ke čtení. Další roky se doplní samy.</string>
-    <string name="cal_caldav_hint">Nextcloud, iCloud, Fastmail, Radicale a další. Události se mění v remiu i offline a změny se zapíšou zpět na server.</string>
     <string name="cal_caldav_server">Server</string>
     <string name="cal_caldav_user">Uživatel</string>
-    <string name="cal_caldav_password">Heslo</string>
-    <string name="cal_caldav_pw_hint">Použij heslo aplikace, ne hlavní heslo účtu. remio ho uloží šifrovaně a nikomu ho neukáže.</string>
+    <string name="cal_caldav_password">Heslo aplikace</string>
+    <string name="cal_caldav_pw_hint">remio heslo ukládá šifrovaně a nikdy ho neukáže.</string>
     <string name="cal_caldav_sign_in">Přihlásit</string>
     <string name="cal_caldav_other">Nebo jiný účet:</string>
     <string name="cal_caldav_choose">Kalendáře na %s:</string>
@@ -762,6 +756,7 @@
     <string name="bk_counted_off">Zapni volný čas, ať se kalendáře dají vybrat.</string>
     <string name="bk_who_sees">Kdo vidí obsazenost</string>
     <string name="bk_vis_nobody">Nikdo</string>
+    <string name="bk_vis_instance_short">Server</string>
     <string name="bk_vis_instance">Lidé na tomto serveru</string>
     <string name="bk_who_sees_hint">Uvidí jen obsazené úseky, bez názvů. Rezervační stránky fungují i s volbou Nikdo.</string>
     <string name="bk_free_busy_off">Najít čas u ostatních vypnul správce serveru.</string>
@@ -770,7 +765,6 @@
     <string name="bk_zone">Časové pásmo</string>
     <string name="bk_hours_hint">Typy schůzek s pracovní dobou nabízejí jen tyto časy.</string>
     <string name="bk_bad_range">Konec musí být po začátku.</string>
-    <string name="bk_name">Název</string>
     <string name="bk_title_ph">Např. Konzultace</string>
     <string name="bk_description">Popis pro hosta</string>
     <string name="bk_description_ph">Co si připravit, o čem bude řeč…</string>
@@ -784,7 +778,6 @@
     <string name="bk_video_hint">Odkaz na hovor, host ho uvidí po potvrzení</string>
     <string name="bk_phone">Telefon</string>
     <string name="bk_place_ph">Adresa</string>
-    <string name="bk_hosts">Hostitelé</string>
     <string name="bk_collective_hint">Jen časy, kdy mají volno všichni hostitelé.</string>
     <string name="bk_rr_hint">Rezervace se střídají mezi hostiteli.</string>
     <string name="bk_add_host">Přidat hostitele z remia</string>
@@ -877,4 +870,18 @@
     <string name="search_new_event">Vytvořit událost „%1$s“</string>
     <string name="search_new_note">Vytvořit poznámku „%1$s“</string>
     <string name="notes_search">Hledat</string>
+    <string name="cal_add_file">Ze souboru</string>
+    <string name="cal_caldav_pw_ph">Ne hlavní heslo účtu</string>
+    <string name="cal_defaults_head">Výchozí pro nové události</string>
+    <string name="cal_mine_head">Jen pro mě · nové události</string>
+    <string name="cal_reminder">Připomínka</string>
+    <string name="cal_all_day_events">Celodenní události</string>
+    <string name="cal_sharing">Sdílení</string>
+    <string name="cal_apps_link">Aplikace a odkaz .ics</string>
+    <string name="cal_source_link">Zdroj a odkaz .ics</string>
+    <string name="cal_delete_calendar">Smazat kalendář</string>
+    <string name="cal_shared_tag">sdílený</string>
+    <plurals name="cal_people_count"><item quantity="one">%d člověk</item><item quantity="few">%d lidé</item><item quantity="many">%d lidí</item><item quantity="other">%d lidí</item></plurals>
+    <string name="cal_series_delete_title">Smazat opakovanou událost</string>
+    <string name="cal_alarm_add_more">Přidat další připomínku</string>
 </resources>
