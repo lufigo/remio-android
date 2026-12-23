@@ -340,9 +340,22 @@ fun EventEditScreen(isNew: Boolean, arg: String, onDone: () -> Unit, cvm: Calend
     val form = f!!
     val dirty = form != base
     var confirm by remember { mutableStateOf(false) }
+    // the alerts of the other kind (timed or all-day), so switching back loses nothing
+    var otherAlarms by rememberSaveable { mutableStateOf<ArrayList<Int>?>(null) }
     BackHandler(dirty) { confirm = true }
     val writable = d.calendars.filter { it.canEdit }
     fun set(x: Form) { f = x }
+    // offsets of a timed event mean nothing on an all-day one (and back): the calendar's defaults of the new kind
+    // replace them, alerts that were removed stay removed
+    fun setAllDay(allDay: Boolean) {
+        if (allDay == form.allDay) return
+        val defaults = d.calMap[form.calendarId]?.defaultAlarms
+        val old = if (allDay) defaults?.timed.orEmpty() else defaults?.allDay.orEmpty()
+        val new = if (allDay) defaults?.allDay.orEmpty() else defaults?.timed.orEmpty()
+        val next: List<Int> = otherAlarms ?: if (form.alarms.isEmpty() && old.isNotEmpty()) emptyList() else new
+        otherAlarms = ArrayList(form.alarms)
+        set(form.copy(allDay = allDay, alarms = next))
+    }
 
     fun save() {
         val tz = ZoneId.systemDefault().id
@@ -400,9 +413,9 @@ fun EventEditScreen(isNew: Boolean, arg: String, onDone: () -> Unit, cvm: Calend
                 )
             }
             Grp {
-                Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable { set(form.copy(allDay = !form.allDay)) }.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable { setAllDay(!form.allDay) }.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                     Ic(ic.clock, tint = scheme.onSurfaceVariant); Spacer(Modifier.width(16.dp))
-                    Text(stringResource(R.string.cal_all_day), Modifier.weight(1f)); Switch(form.allDay, { set(form.copy(allDay = it)) })
+                    Text(stringResource(R.string.cal_all_day), Modifier.weight(1f)); Switch(form.allDay, { setAllDay(it) })
                 }
                 GrpDivider()
                 DateTimeRow(stringResource(R.string.cal_starts), form.sd, form.sm, form.allDay, { nd ->
