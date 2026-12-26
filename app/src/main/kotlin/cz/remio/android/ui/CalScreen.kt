@@ -168,7 +168,7 @@ fun CalendarScreen(
                             CalTab.YEAR -> CalYear(d, day, select) { m -> select(if (m == YearMonth.now()) LocalDate.now() else m.atDay(1)); cvm.tab.value = CalTab.MONTH }
                         }
                     }
-                } else CompositionLocalProvider(LocalBkRoot provides { ModuleChip(Module.CALENDAR, module) }) {
+                } else CompositionLocalProvider(LocalBkRoot provides { if (!rail) ModuleChip(Module.CALENDAR, module) }) {
                     Box(Modifier.weight(1f)) {
                         if (section == CalSection.BOOKINGS) BookingsScreen(d, cvm) {} else FreeTimeScreen(d, cvm) {}
                     }
