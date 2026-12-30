@@ -99,15 +99,15 @@ private fun rows(t: NoteTree, expanded: Set<String>, alwaysShared: Boolean): Lis
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun NotesScreen(vm: MainViewModel, initial: String = "", onBack: () -> Unit, onOpenTask: (String) -> Unit = {}, newNote: Boolean = false, onNewNote: () -> Unit = {}, go: String? = null, onGo: () -> Unit = {}, bar: Boolean = true, onPage: (String) -> Unit = {}, onSettings: () -> Unit = {}, onCalendar: () -> Unit = {}, onSearch: (Boolean) -> Unit = {}, onCollection: (String?) -> Unit = {}) {
+fun NotesScreen(vm: MainViewModel, initial: String = "", only: String? = null, onBack: () -> Unit, onOpenTask: (String) -> Unit = {}, newNote: Boolean = false, onNewNote: () -> Unit = {}, go: String? = null, onGo: () -> Unit = {}, bar: Boolean = true, onPage: (String) -> Unit = {}, onSettings: () -> Unit = {}, onCalendar: () -> Unit = {}, onSearch: (Boolean) -> Unit = {}, onCollection: (String?) -> Unit = {}) {
     val auth = vm.auth.collectAsState().value as? Auth.LoggedIn ?: return
     val store = remember(auth.conn) { NotesStore(NotesApi(auth.conn), vm.notesCache) }
     val scope = rememberCoroutineScope()
     val snack = remember { SnackbarHostState() }
-    var stack by remember { mutableStateOf(listOf(initial.takeIf { it.isNotEmpty() }?.let(Page::Note) ?: Page.Tree)) }
+    var stack by remember { mutableStateOf(listOf(when (only) { "trash" -> Page.Trash; "props" -> Page.PropSettings; else -> initial.takeIf { it.isNotEmpty() }?.let(Page::Note) ?: Page.Tree })) }
     val page = stack.last()
     fun push(p: Page) { stack = stack + p }
-    fun pop() { if (stack.size > 1) stack = stack.dropLast(1) else if (initial.isNotEmpty() && page is Page.Note) onBack() else stack = listOf(Page.Tree) }
+    fun pop() { if (stack.size > 1) stack = stack.dropLast(1) else if (only != null || initial.isNotEmpty() && page is Page.Note) onBack() else stack = listOf(Page.Tree) }
     var expanded by rememberSaveable { mutableStateOf(emptySet<String>().toList()) }
     val open = expanded.toSet()
     val tree by store.tree.collectAsState()
@@ -139,7 +139,7 @@ fun NotesScreen(vm: MainViewModel, initial: String = "", onBack: () -> Unit, onO
     val pageName = when (page) { Page.Trash -> "trash"; Page.PropSettings -> "props"; Page.Tree, is Page.Note -> "tree"; else -> "" }
     LaunchedEffect(pageName) { onPage(pageName) }
     LaunchedEffect(store) { runLiveSync(auth.conn, type = "notes") { store.refresh() } }
-    val errText = error?.let { stringResource(errRes(it)) }
+    val errText = error?.let { stringResource(notesError(it)) }
     LaunchedEffect(error) { errText?.let { snack.showSnackbar(it); store.clearError() } }
     BackHandler(stack.size > 1 || page != Page.Tree) { pop() }
 
@@ -152,17 +152,8 @@ fun NotesScreen(vm: MainViewModel, initial: String = "", onBack: () -> Unit, onO
 
     val ctx = androidx.compose.ui.platform.LocalContext.current
     fun exportOf(get: suspend () -> Pair<ByteArray, String>) { scope.launch { runCatching { get() }.onSuccess { (b, n) -> shareExport(ctx, b, n) }.onFailure { store.report(it) } } }
-    var importInto by remember { mutableStateOf<String?>(null) }
     val importedText = stringResource(R.string.notes_import_done)
-    val pickImport = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.GetContent()) { uri ->
-        val target = importInto; importInto = null
-        if (uri != null && target != null) scope.launch {
-            val bytes = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { ctx.contentResolver.openInputStream(uri)?.use { it.readBytes() } }.getOrNull() } ?: return@launch
-            val name = ctx.contentResolver.query(uri, null, null, null, null)?.use { c -> if (c.moveToFirst()) c.getString(c.getColumnIndexOrThrow(android.provider.OpenableColumns.DISPLAY_NAME)) else null } ?: "import.md"
-            runCatching { store.api.import(target, null, name, bytes) }.onSuccess { snack.showSnackbar(importedText) }.onFailure { store.report(it) }
-            store.refresh()
-        }
-    }
+    val importNotes = rememberNotesImport(store) { scope.launch { snack.showSnackbar(importedText) } }
     val title = when (val p = page) {
         Page.Tree -> stringResource(R.string.notes_title)
         Page.Trash -> stringResource(R.string.trash)
@@ -207,7 +198,7 @@ fun NotesScreen(vm: MainViewModel, initial: String = "", onBack: () -> Unit, onO
             val offline by store.offline.collectAsState()
             if (t != null) Column {
               if (offline) Text(stringResource(R.string.notes_tree_offline), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
-              Box(Modifier.weight(1f)) { TreePage(t, store, open, ::toggle, { if (bar) push(Page.Note(it)) else stack = listOf(Page.Tree, Page.Note(it)) }, ::trashed, { id -> expanded = expanded + id }, { coll, id -> push(Page.Share(coll, id)) }, { importInto = it; pickImport.launch("*/*") }, { c -> exportOf { store.api.exportCollection(c.id) to c.name } },
+              Box(Modifier.weight(1f)) { TreePage(t, store, open, ::toggle, { if (bar) push(Page.Note(it)) else stack = listOf(Page.Tree, Page.Note(it)) }, ::trashed, { id -> expanded = expanded + id }, { coll, id -> push(Page.Share(coll, id)) }, { importNotes(it) }, { c -> exportOf { store.api.exportCollection(c.id) to c.name } },
                 top = if (bar) ({ ModuleSearchBar(Module.NOTES, auth.name, rail = false, onModule = { if (it == Module.TASKS) onBack() else onCalendar() }, onSearch = { onSearch(true) }, onSettings = onSettings) }) else null,
                 onNewCollection = { name -> scope.launch { store.createCollection(name)?.let { expanded = expanded + it } } },
             ) }
@@ -231,7 +222,7 @@ fun NotesScreen(vm: MainViewModel, initial: String = "", onBack: () -> Unit, onO
     }
 }
 
-private fun errRes(code: String) = when (code) {
+fun notesError(code: String) = when (code) {
     "forbidden", "not_found" -> R.string.notes_err_forbidden
     "network" -> R.string.notes_err_network
     "cycle" -> R.string.notes_err_cycle

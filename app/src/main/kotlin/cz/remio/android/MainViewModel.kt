@@ -84,6 +84,9 @@ class MainViewModel @Inject constructor(
     val pending: StateFlow<Int> = loggedIn.flatMapLatest { it?.repo?.pending ?: flowOf(0) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
 
+    val lastSync: StateFlow<Long?> = loggedIn.flatMapLatest { it?.repo?.lastSync ?: flowOf(null) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
     init { viewModelScope.launch { calendar.notice.collect { n -> if (n != null) { toast.value = n; calendar.notice.value = null } } } }
 
     init { viewModelScope.launch { mirror.notice.collect { n -> if (n != null) { toast.value = n; mirror.notice.value = null } } } }

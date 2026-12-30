@@ -39,6 +39,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import cz.remio.android.MainViewModel
 import cz.remio.android.R
@@ -48,7 +49,7 @@ import kotlinx.coroutines.delay
 @Composable
 fun Avatar(name: String, size: Int = 40) {
     Box(Modifier.size(size.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer), Alignment.Center) {
-        Text(name.take(1).uppercase(), color = MaterialTheme.colorScheme.onPrimaryContainer, style = if (size >= 40) MaterialTheme.typography.titleMedium else MaterialTheme.typography.labelSmall)
+        Text(name.take(1).uppercase(), color = MaterialTheme.colorScheme.onPrimaryContainer, style = when { size > 40 -> MaterialTheme.typography.titleMedium.copy(fontSize = (size * .4f).sp, lineHeight = (size * .5f).sp); size == 40 -> MaterialTheme.typography.titleMedium; else -> MaterialTheme.typography.labelSmall })
     }
 }
 

@@ -3,17 +3,9 @@ package cz.remio.android.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -35,49 +27,37 @@ import cz.remio.android.auth.Auth
 
 /** The account behind the name in Settings (artifact boards AndroidUcet and AndroidSmazatUcet), with deleting the account (D-069). */
 @Composable
-fun AccountScreen(vm: MainViewModel, cvm: cz.remio.android.CalendarViewModel, onBack: () -> Unit) {
+fun AccountScreen(vm: MainViewModel, onBack: (() -> Unit)?) {
     val auth by vm.auth.collectAsStateWithLifecycle()
     val a = auth as? Auth.LoggedIn ?: return
     var passwordDialog by rememberSaveable { mutableStateOf(false) }
     var deleteDialog by rememberSaveable { mutableStateOf(false) }
-    var appsDialog by rememberSaveable { mutableStateOf(false) }
     val onSv = MaterialTheme.colorScheme.onSurfaceVariant
     LaunchedEffect(Unit) { vm.refreshAccount() }
 
-    Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().verticalScroll(rememberScrollState())) {
-        Row(Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onBack) { Ic(ic.back, tint = onSv, description = stringResource(R.string.back)) }
-            Text(stringResource(R.string.account), Modifier.padding(start = 4.dp), style = MaterialTheme.typography.titleLarge)
-        }
-        Column(Modifier.fillMaxWidth().padding(vertical = 16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    SubPage(stringResource(R.string.account), onBack) {
+        Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Avatar(a.name.ifBlank { "?" }, 72)
-            Text(a.name, Modifier.padding(top = 8.dp), style = MaterialTheme.typography.titleLarge)
+            Text(a.name, Modifier.padding(top = 4.dp), style = MaterialTheme.typography.titleLarge)
             Text(signInLine(a), style = MaterialTheme.typography.bodyMedium, color = onSv)
-            Text(a.serverUrl.removePrefix("https://"), style = MaterialTheme.typography.bodySmall, color = onSv)
         }
-        Grp(Modifier.padding(top = 8.dp)) {
+        Grp {
             // without an email the server cannot attach a password (no_email)
             if (a.email != null) {
-                Fr(ic.key, stringResource(if (a.hasPassword) R.string.change_password else R.string.set_password), onClick = { passwordDialog = true }) { Value("") }
+                Fr(R.drawable.ic_lock, stringResource(if (a.hasPassword) R.string.change_password else R.string.set_password), onClick = { passwordDialog = true }) { Value("") }
                 GrpDivider()
             }
             Fr(ic.logout, stringResource(R.string.account_sign_out), onClick = { vm.signOut() })
         }
-        Grp(Modifier.padding(top = 16.dp)) {
-            Fr(ic.cal, stringResource(R.string.app_passwords), sub = stringResource(R.string.app_passwords_sub), subColor = onSv, onClick = { appsDialog = true }) { Value("") }
-        }
-        Grp(Modifier.padding(top = 16.dp)) {
+        Grp {
             Fr(ic.trash, stringResource(R.string.delete_account), sub = stringResource(R.string.delete_account_sub), subColor = onSv,
-                titleColor = MaterialTheme.colorScheme.error, onClick = { deleteDialog = true })
+                titleColor = MaterialTheme.colorScheme.error, onClick = { deleteDialog = true }) { Value("") }
         }
-        Text(stringResource(R.string.delete_account_shared), Modifier.padding(start = 32.dp, end = 32.dp, top = 4.dp),
-            style = MaterialTheme.typography.bodySmall, color = onSv)
-        Spacer(Modifier.height(24.dp))
+        Note(stringResource(R.string.delete_account_shared))
     }
 
     if (passwordDialog) PasswordDialog(vm, a.hasPassword) { passwordDialog = false }
     if (deleteDialog) DeleteDialog(vm, a) { deleteDialog = false }
-    if (appsDialog) AppPasswordsScreen(cvm) { appsDialog = false }
 }
 
 @Composable

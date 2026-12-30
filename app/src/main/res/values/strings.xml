@@ -147,11 +147,9 @@
     <string name="account">Account</string>
     <string name="appearance">Appearance</string>
     <string name="dynamic_colors">Dynamic colors</string>
-    <string name="dynamic_colors_text">Colors follow your wallpaper (Android 12+)</string>
+    <string name="dynamic_colors_text">Follow your wallpaper</string>
     <string name="all_day_time">Time of all-day reminders</string>
     <string name="all_day_time_text">Tasks with a date but no time remind you at this time</string>
-    <string name="data">Data</string>
-    <string name="version">Version %1$s</string>
     <string name="edit_list">Edit list</string>
     <string name="save">Save</string>
     <string name="cal_untitled">Untitled</string>
@@ -159,7 +157,7 @@
     <string name="cal_repeat_unsupported">remio cannot keep that repeat. The event was restored.</string>
     <string name="cal_section">Calendar</string>
     <string name="set_cal_view">Default view</string>
-    <string name="set_cal_default">Default calendar for new events</string>
+    <string name="set_cal_default">Default calendar</string>
     <string name="set_cal_first">First writable one</string>
     <string name="mirror_calendars">Calendars in the phone</string>
     <string name="mirror_none">None</string>
@@ -169,8 +167,8 @@
     <string name="mirror_remind_app">Only remio</string>
     <string name="mirror_remind_both">remio and the phone calendar</string>
     <string name="mirror_held">Many events disappeared from the phone calendar at once, so remio put them back instead of deleting them.</string>
-    <string name="cal_mirror">Show tasks in the calendar</string>
-    <string name="cal_mirror_text">Tasks with a date appear in Google Calendar and other calendar apps, one calendar per list. Edits there change the task.</string>
+    <string name="cal_mirror">Tasks in the calendar</string>
+    <string name="cal_mirror_text">Each list as one calendar, edits come back to remio</string>
     <string name="cal_denied">Calendar access was not allowed.</string>
     <string name="err_tag_exists">A tag with that name already exists.</string>
     <string name="tag_deleted">Tag deleted</string>
@@ -233,18 +231,15 @@
     <string name="repeat_unsupported_short">Set elsewhere</string>
     <string name="sync_section">Synchronization</string>
     <string name="sync_auto">Sync automatically</string>
-    <string name="sync_auto_text">In the background and when another device changes something</string>
+    <string name="sync_auto_text">In the background and on changes elsewhere</string>
     <string name="urgent_alarms">Urgent alarms</string>
     <string name="allowed_alarm">Allowed · they break through silent mode</string>
     <string name="not_allowed">Not allowed yet, tap to set up</string>
     <string name="notify_assigned">Notify about assigned tasks</string>
     <string name="reminders_diagnostics">Reminder diagnostics</string>
-    <plurals name="warnings"><item quantity="one">%d warning</item><item quantity="other">%d warnings</item></plurals>
     <string name="server">Server</string>
-    <string name="trash_summary">%1$d items · deleted after 30 days</string>
     <string name="look_and_language">Look and language</string>
     <string name="theme">Theme</string>
-    <string name="theme_system">Follow the system</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
     <string name="language">Language</string>
@@ -673,21 +668,19 @@
     <string name="cal_err_connected">The calendar is connected already.</string>
     <plurals name="cal_every_hours"><item quantity="one">every hour</item><item quantity="other">every %d hours</item></plurals>
     <string name="cal_alarm_add">Add alert</string>
-    <string name="app_passwords">Calendar apps</string>
-    <string name="app_passwords_sub">App passwords for CalDAV</string>
-    <string name="app_passwords_hint">Apple Calendar, Thunderbird, DAVx⁵ and other apps connect over CalDAV. Each gets its own app password, which you can revoke at any time. They see your calendars and task lists.</string>
+    <string name="app_passwords">Apps over CalDAV</string>
+    <string name="app_passwords_sub">Thunderbird, DAVx⁵ and others, with their own password</string>
+    <string name="app_passwords_hint">Each app gets its own password, which you can revoke at any time. It sees your calendars and task lists.</string>
     <string name="app_passwords_off">The CalDAV server is turned off on this server.</string>
-    <string name="app_passwords_connect">Connection details</string>
+    <string name="app_passwords_connect">Connect another</string>
     <string name="app_passwords_server">Server</string>
     <string name="app_passwords_user">User name</string>
-    <string name="app_passwords_new">New password</string>
     <string name="app_passwords_name">App name</string>
-    <string name="app_passwords_name_ph">e.g. Calendar on my Mac</string>
+    <string name="app_passwords_name_ph">e.g. DAVx⁵ on my tablet</string>
     <string name="app_passwords_create">Create password</string>
     <string name="app_passwords_list">Connected apps</string>
-    <string name="app_passwords_empty">None yet.</string>
-    <string name="app_passwords_used">Last used: %1$s</string>
-    <string name="app_passwords_never">never</string>
+    <string name="app_passwords_used">Last used %1$s</string>
+    <string name="app_passwords_never">Not used yet</string>
     <string name="app_passwords_revoke">Revoke</string>
     <string name="app_passwords_revoke_title">Revoke the password for “%1$s”?</string>
     <string name="app_passwords_revoke_text">The app stops syncing right away. To connect it again, create a new password.</string>
@@ -902,4 +895,44 @@
     <string name="pane_resize">Resize panel</string>
     <string name="pane_wider">Wider panel</string>
     <string name="pane_narrower">Narrower panel</string>
+
+    <!-- settings in categories (D-121) -->
+    <string name="set_notes_sub">Properties, import and trash</string>
+    <string name="set_calendar_sub">%1$s · new events go to %2$s</string>
+    <string name="set_app">App</string>
+    <string name="set_app_sub">Look, language and server</string>
+    <string name="set_notifications">Notifications</string>
+    <string name="set_on_time">So they ring on time</string>
+    <string name="notify_assigned_sub">When someone assigns you a task</string>
+    <string name="set_tags_sub">Rename, color and delete</string>
+    <string name="set_trash_tasks">Task trash</string>
+    <string name="set_trash_notes">Note trash</string>
+    <string name="set_content">Content</string>
+    <string name="set_deleted">Deleted</string>
+    <string name="set_props_sub">Names, types and options for your notes</string>
+    <string name="set_import_sub">You choose the collection the notes go to</string>
+    <string name="set_import_to">Where to save the notes</string>
+    <string name="set_import_none">Create a collection in Notes first.</string>
+    <string name="set_notes_offline">Notes opened on this device can be read and edited without a connection.</string>
+    <string name="set_view">View</string>
+    <string name="set_new_events">New events</string>
+    <string name="set_related">Related</string>
+    <string name="set_cal_note">You can always change the calendar in the event itself.</string>
+    <string name="set_mirror_elsewhere">%1$s · set up in Synchronization</string>
+    <string name="set_sync_run">Run now</string>
+    <string name="set_just_now">just now</string>
+    <string name="set_phone_apps">In the phone’s apps</string>
+    <string name="set_mirror_remind_sub">For calendars shown in the phone</string>
+    <string name="set_other_devices">Other devices</string>
+    <string name="set_theme_system">System</string>
+    <string name="set_https">Connected over HTTPS</string>
+    <string name="set_about">About</string>
+    <string name="set_version">Version</string>
+    <string name="set_privacy">Privacy policy</string>
+    <string name="app_passwords_keep">Keep</string>
+    <string name="app_passwords_revoke_confirm">Revoke password</string>
+    <string name="app_passwords_used_today">Last used today</string>
+    <plurals name="set_warnings"><item quantity="one">%d thing can hold reminders back</item><item quantity="other">%d things can hold reminders back</item></plurals>
+    <plurals name="set_trash_summary"><item quantity="one">%d item · deleted after 30 days</item><item quantity="other">%d items · deleted after 30 days</item></plurals>
+    <plurals name="app_passwords_count"><item quantity="one">%d connected</item><item quantity="other">%d connected</item></plurals>
 </resources>

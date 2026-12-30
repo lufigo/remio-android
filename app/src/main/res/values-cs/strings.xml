@@ -147,11 +147,9 @@
     <string name="account">Účet</string>
     <string name="appearance">Vzhled</string>
     <string name="dynamic_colors">Dynamické barvy</string>
-    <string name="dynamic_colors_text">Barvy se řídí tapetou (Android 12+)</string>
+    <string name="dynamic_colors_text">Podle tapety telefonu</string>
     <string name="all_day_time">Čas celodenních připomínek</string>
     <string name="all_day_time_text">Úkol s datem bez času připomene v tuto hodinu</string>
-    <string name="data">Data</string>
-    <string name="version">Verze %1$s</string>
     <string name="edit_list">Upravit seznam</string>
     <string name="save">Uložit</string>
     <string name="cal_untitled">Bez názvu</string>
@@ -159,7 +157,7 @@
     <string name="cal_repeat_unsupported">remio takové opakování neumí. Událost byla obnovena.</string>
     <string name="cal_section">Kalendář</string>
     <string name="set_cal_view">Výchozí zobrazení</string>
-    <string name="set_cal_default">Výchozí kalendář pro novou událost</string>
+    <string name="set_cal_default">Výchozí kalendář</string>
     <string name="set_cal_first">První zapisovatelný</string>
     <string name="mirror_calendars">Kalendáře v telefonu</string>
     <string name="mirror_none">Žádné</string>
@@ -169,8 +167,8 @@
     <string name="mirror_remind_app">Jen remio</string>
     <string name="mirror_remind_both">remio i kalendář telefonu</string>
     <string name="mirror_held">Z kalendáře telefonu zmizelo najednou mnoho událostí, remio je proto nesmazalo a vrátilo je zpět.</string>
-    <string name="cal_mirror">Zobrazit úkoly v kalendáři</string>
-    <string name="cal_mirror_text">Úkoly s datem se ukážou v Google Kalendáři a dalších kalendářích, jeden kalendář na seznam. Úpravy tam změní úkol.</string>
+    <string name="cal_mirror">Úkoly v kalendáři</string>
+    <string name="cal_mirror_text">Každý seznam jako jeden kalendář, úpravy se vrátí do remia</string>
     <string name="cal_denied">Přístup ke kalendáři nebyl povolen.</string>
     <string name="err_tag_exists">Značka s tímto názvem už existuje.</string>
     <string name="tag_deleted">Značka smazána</string>
@@ -233,18 +231,15 @@
     <string name="repeat_unsupported_short">Nastaveno jinde</string>
     <string name="sync_section">Synchronizace</string>
     <string name="sync_auto">Synchronizovat automaticky</string>
-    <string name="sync_auto_text">Na pozadí a při změně na jiném zařízení</string>
+    <string name="sync_auto_text">Na pozadí a při změně jinde</string>
     <string name="urgent_alarms">Naléhavé alarmy</string>
     <string name="allowed_alarm">Povoleno · přerušují tichý režim</string>
     <string name="not_allowed">Zatím nepovoleno, klepni pro nastavení</string>
-    <string name="notify_assigned">Oznámení přiřazených úkolů</string>
+    <string name="notify_assigned">Oznámit přiřazené úkoly</string>
     <string name="reminders_diagnostics">Diagnostika připomínek</string>
-    <plurals name="warnings"><item quantity="one">%d upozornění</item><item quantity="few">%d upozornění</item><item quantity="many">%d upozornění</item><item quantity="other">%d upozornění</item></plurals>
     <string name="server">Server</string>
-    <string name="trash_summary">%1$d položek · mažou se po 30 dnech</string>
     <string name="look_and_language">Vzhled a jazyk</string>
     <string name="theme">Motiv</string>
-    <string name="theme_system">Podle systému</string>
     <string name="theme_light">Světlý</string>
     <string name="theme_dark">Tmavý</string>
     <string name="language">Jazyk</string>
@@ -673,21 +668,19 @@
     <string name="cal_err_connected">Kalendář už je připojený.</string>
     <plurals name="cal_every_hours"><item quantity="one">každou hodinu</item><item quantity="few">každé %d hodiny</item><item quantity="many">každých %d hodin</item><item quantity="other">každých %d hodin</item></plurals>
     <string name="cal_alarm_add">Přidat upozornění</string>
-    <string name="app_passwords">Aplikace kalendáře</string>
-    <string name="app_passwords_sub">Hesla pro aplikace CalDAV</string>
-    <string name="app_passwords_hint">Apple Kalendář, Thunderbird, DAVx⁵ a další aplikace se připojí přes CalDAV. Každá dostane vlastní heslo pro aplikace, které jde kdykoli zrušit. Uvidí tvé kalendáře i seznamy úkolů.</string>
+    <string name="app_passwords">Aplikace přes CalDAV</string>
+    <string name="app_passwords_sub">Thunderbird, DAVx⁵ a další, vlastním heslem</string>
+    <string name="app_passwords_hint">Každá aplikace dostane vlastní heslo, které jde kdykoli zrušit. Uvidí tvoje kalendáře i seznamy úkolů.</string>
     <string name="app_passwords_off">CalDAV server je na tomto serveru vypnutý.</string>
-    <string name="app_passwords_connect">Údaje pro připojení</string>
+    <string name="app_passwords_connect">Připojit další</string>
     <string name="app_passwords_server">Server</string>
     <string name="app_passwords_user">Uživatel</string>
-    <string name="app_passwords_new">Nové heslo</string>
     <string name="app_passwords_name">Název aplikace</string>
-    <string name="app_passwords_name_ph">např. Kalendář na Macu</string>
+    <string name="app_passwords_name_ph">např. DAVx⁵ v tabletu</string>
     <string name="app_passwords_create">Vytvořit heslo</string>
     <string name="app_passwords_list">Připojené aplikace</string>
-    <string name="app_passwords_empty">Zatím žádné.</string>
-    <string name="app_passwords_used">Naposledy použito: %1$s</string>
-    <string name="app_passwords_never">zatím nikdy</string>
+    <string name="app_passwords_used">Naposledy %1$s</string>
+    <string name="app_passwords_never">Zatím nepoužito</string>
     <string name="app_passwords_revoke">Zrušit</string>
     <string name="app_passwords_revoke_title">Zrušit heslo „%1$s“?</string>
     <string name="app_passwords_revoke_text">Aplikace hned přestane synchronizovat. Pro nové připojení vytvoř nové heslo.</string>
@@ -902,4 +895,44 @@
     <string name="pane_resize">Změnit šířku panelu</string>
     <string name="pane_wider">Rozšířit panel</string>
     <string name="pane_narrower">Zúžit panel</string>
+
+    <!-- settings in categories (D-121) -->
+    <string name="set_notes_sub">Vlastnosti, import a koš</string>
+    <string name="set_calendar_sub">%1$s · nové události do %2$s</string>
+    <string name="set_app">Aplikace</string>
+    <string name="set_app_sub">Vzhled, jazyk a server</string>
+    <string name="set_notifications">Upozornění</string>
+    <string name="set_on_time">Aby zazněly včas</string>
+    <string name="notify_assigned_sub">Když ti někdo přidělí úkol</string>
+    <string name="set_tags_sub">Přejmenování, barva a smazání</string>
+    <string name="set_trash_tasks">Koš úkolů</string>
+    <string name="set_trash_notes">Koš poznámek</string>
+    <string name="set_content">Obsah</string>
+    <string name="set_deleted">Smazané</string>
+    <string name="set_props_sub">Názvy, typy a volby pro tvoje poznámky</string>
+    <string name="set_import_sub">Vybereš kolekci, kam se poznámky uloží</string>
+    <string name="set_import_to">Kam poznámky uložit</string>
+    <string name="set_import_none">Nejdřív si v Poznámkách založ kolekci.</string>
+    <string name="set_notes_offline">Poznámky otevřené v tomhle zařízení jdou číst i upravovat bez připojení.</string>
+    <string name="set_view">Zobrazení</string>
+    <string name="set_new_events">Nové události</string>
+    <string name="set_related">Souvisí</string>
+    <string name="set_cal_note">Kalendář jde vždycky změnit i přímo v události.</string>
+    <string name="set_mirror_elsewhere">%1$s · nastavíš v Synchronizaci</string>
+    <string name="set_sync_run">Spustit teď</string>
+    <string name="set_just_now">právě teď</string>
+    <string name="set_phone_apps">V aplikacích telefonu</string>
+    <string name="set_mirror_remind_sub">U kalendářů ukázaných v telefonu</string>
+    <string name="set_other_devices">Jiná zařízení</string>
+    <string name="set_theme_system">Systém</string>
+    <string name="set_https">Připojeno přes HTTPS</string>
+    <string name="set_about">O aplikaci</string>
+    <string name="set_version">Verze</string>
+    <string name="set_privacy">Zásady ochrany soukromí</string>
+    <string name="app_passwords_keep">Ponechat</string>
+    <string name="app_passwords_revoke_confirm">Zrušit heslo</string>
+    <string name="app_passwords_used_today">Naposledy dnes</string>
+    <plurals name="set_warnings"><item quantity="one">%d věc může připomínky zdržet</item><item quantity="few">%d věci můžou připomínky zdržet</item><item quantity="many">%d věci můžou připomínky zdržet</item><item quantity="other">%d věcí může připomínky zdržet</item></plurals>
+    <plurals name="set_trash_summary"><item quantity="one">%d položka · maže se po 30 dnech</item><item quantity="few">%d položky · mažou se po 30 dnech</item><item quantity="many">%d položky · mažou se po 30 dnech</item><item quantity="other">%d položek · mažou se po 30 dnech</item></plurals>
+    <plurals name="app_passwords_count"><item quantity="one">%d připojená</item><item quantity="few">%d připojené</item><item quantity="many">%d připojené</item><item quantity="other">%d připojených</item></plurals>
 </resources>

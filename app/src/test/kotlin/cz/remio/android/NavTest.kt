@@ -62,6 +62,33 @@ class NavTest {
         assertEquals("home", Nav.module("home|list:a|settings:"))
     }
 
+    @Test fun settingsKeepTheListBesideTheirPages() {
+        val wide = Layout.EXPANDED
+        var s = Nav.open("home|notes:", "settings:", wide)
+        assertEquals(Nav.SettingsPanes("set:reminders", "set:reminders"), Nav.settings(s)) // never an empty page
+        s = Nav.open(s, "set:app", wide)
+        s = Nav.open(s, "set:sync", wide) // another category replaces the page
+        assertEquals("home|notes:|settings:|set:sync", s)
+        assertEquals("notes", Nav.module(s))
+        val caldav = Nav.open(s, "set:caldav", wide)
+        assertEquals(Nav.SettingsPanes("set:caldav", "set:sync"), Nav.settings(caldav))
+        assertEquals(s, Nav.back(caldav, wide))
+        assertEquals("home|notes:", Nav.back(s, wide)) // the list is still on screen, so back leaves the settings
+        val tags = Nav.open(Nav.open(s, "set:reminders", wide), "tags:", wide)
+        assertEquals(Nav.SettingsPanes("tags:", "set:reminders"), Nav.settings(tags))
+        assertEquals("home|notes:|settings:", Nav.open(caldav, "settings:", wide))
+        assertEquals(null, Nav.settings("home|tags:"))
+        assertEquals(null, Nav.settings("home|settings:|set:app|share:a"))
+    }
+
+    @Test fun phoneOpensSettingsPagesOnTopOfTheList() {
+        val phone = Layout.COMPACT
+        val s = Nav.open(Nav.open("home|settings:", "set:calendar", phone), "set:sync", phone)
+        assertEquals("home|settings:|set:calendar|set:sync", s)
+        assertEquals("home|settings:|set:calendar", Nav.back(s))
+        assertEquals("home|settings:", Nav.back(Nav.back(s)))
+    }
+
     @Test fun calendarPaneHoldsOneThingAtATimeAndOpensUnderALinkedEvent() {
         val wide = Layout.EXPANDED
         var s = Nav.open("home", "calendar:", wide)

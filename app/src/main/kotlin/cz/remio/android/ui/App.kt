@@ -85,7 +85,7 @@ private fun MainNav(vm: MainViewModel) {
     fun go(d: String) { if (kindOf(d) == "search") openSearch(here = true) else stack = Nav.open(stack, d, layout) }
     /** Switching modules starts that module afresh (tasks are the root). */
     fun module(m: Module) { stack = when (m) { Module.TASKS -> "home"; Module.NOTES -> "home|notes:"; Module.CALENDAR -> "home|calendar:" } }
-    fun back() { stack = Nav.back(stack) }
+    fun back() { stack = Nav.back(stack, layout) }
     fun top(i: Int) { if (TOP[i] == "search") openSearch(here = false) else stack = if (i == 0) "home" else "home|${TOP[i]}" }
     LaunchedEffect(layout) { SearchShortcut.presses.collect { if (search != null) search = null else openSearch(here = false) } }
     BackHandler(dests.size > 1 && layout != Layout.COMPACT) { back() }
@@ -146,7 +146,7 @@ private fun MainNav(vm: MainViewModel) {
     var notesPage by remember { mutableStateOf("tree") }
     val drawerOpen = drawer && (layout == Layout.MEDIUM || layout == Layout.EXPANDED)
     BackHandler(drawerOpen) { drawer = false }
-    val overlayShown = layout != Layout.COMPACT && Nav.panes(stack).overlay?.let { kindOf(it) in setOf("trash", "share", "reminders", "tags", "notes", "account") } == true
+    val overlayShown = layout != Layout.COMPACT && Nav.panes(stack).overlay?.let { kindOf(it) in setOf("trash", "share", "reminders", "tags", "notes", "account", "set", "notepage") } == true
 
     androidx.compose.runtime.CompositionLocalProvider(LocalMotionOn provides motionOn) {
     Scaffold(
@@ -170,8 +170,9 @@ private fun MainNav(vm: MainViewModel) {
             if (layout != Layout.COMPACT) {
                 val panes = Nav.panes(stack)
                 val module = Nav.module(stack)
-                val inSettings = panes.overlay?.let(::kindOf) == "settings"
-                val sel = when (panes.overlay?.let(::kindOf)) { "settings" -> 3; else -> if (panes.view == "smart:today") 1 else 0 }
+                val settingsPanes = Nav.settings(stack)
+                val inSettings = settingsPanes != null
+                val sel = if (inSettings) 3 else if (panes.view == "smart:today") 1 else 0
                 // the destinations sit in the middle of the whole rail: the space under them also counts the header's height
                 var railHeader by remember { mutableStateOf(0) }
                 androidx.compose.material3.NavigationRail(
@@ -244,9 +245,11 @@ private fun MainNav(vm: MainViewModel) {
                         // opaque, so the screen below does not shine through while two screens overlap
                         Box(Modifier.fillMaxSize().background(bg.background)) { when (kind) {
                             "home" -> HomeScreen(vm, onOpen = ::go)
-                            "settings" -> SettingsScreen(vm, onOpen = ::go)
+                            "settings" -> SettingsScreen(vm, onOpen = ::go, cvm)
+                            "set" -> SettingsPage(arg, vm, cvm, ::go, ::back)
+                            "notepage" -> NotesScreen(vm, only = arg, onBack = ::back, bar = false)
                             "trash" -> TrashScreen(vm, onBack = ::back)
-                            "account" -> AccountScreen(vm, cvm, onBack = ::back)
+                            "account" -> AccountScreen(vm, onBack = ::back)
                             "notes" -> NotesScreen(vm, arg, onBack = ::back, onOpenTask = { go("task:$it") }, onSettings = { go("settings:") }, onCalendar = { module(Module.CALENDAR) }, onSearch = ::openSearch, onCollection = { openCollection = it })
                             "calendar" -> CalendarScreen(vm, onOpen = ::go, onModule = ::module, onSearch = { go("search:") }, onSettings = { go("settings:") }, notify = notify)
                             "event" -> EventDetailScreen(arg, onBack = ::back, onOpen = ::go, notify = notify)
@@ -283,11 +286,25 @@ private fun MainNav(vm: MainViewModel) {
                 } else {
                     val panes = Nav.panes(stack)
                     val calTop = Nav.calTop(stack)
-                    if (calTop != null) CalendarWide(vm, calTop, ::go, ::back, ::module, { go("search:") }, { go("settings:") }, notify)
+                    val settings = Nav.settings(stack)
+                    if (settings != null) SettingsWide(vm, cvm, settings.category, ::go) {
+                        val page = settings.page
+                        // a category has the list beside it, so only the pages below one carry a back arrow
+                        val up: (() -> Unit)? = if (page == settings.category) null else ::back
+                        androidx.compose.runtime.key(page) { when (kindOf(page)) {
+                            "account" -> AccountScreen(vm, onBack = up)
+                            "tags" -> TagsScreen(vm, onBack = ::back, notify = notify)
+                            "trash" -> TrashScreen(vm, onBack = ::back)
+                            "reminders" -> RemindersScreen(vm, false, ::back)
+                            "notepage" -> NotesScreen(vm, only = page.substringAfter(":"), onBack = ::back, bar = false)
+                            else -> SettingsPage(page.substringAfter(":"), vm, cvm, ::go, up)
+                        } }
+                    }
+                    else if (calTop != null) CalendarWide(vm, calTop, ::go, ::back, ::module, { go("search:") }, { go("settings:") }, notify)
                     else when (panes.overlay?.let(::kindOf)) {
-                        "settings" -> SettingsScreen(vm, onOpen = ::go)
                         "trash" -> TrashScreen(vm, onBack = ::back)
-                        "account" -> AccountScreen(vm, cvm, onBack = ::back)
+                        "account" -> AccountScreen(vm, onBack = ::back)
+                        "set" -> SettingsPage(panes.overlay!!.substringAfter(":"), vm, cvm, ::go, ::back)
                         // keyed: a note picked in the search opens even when the notes are already on screen
                         "notes" -> androidx.compose.runtime.key(panes.overlay) { NotesScreen(vm, panes.overlay!!.substringAfter(":"), onBack = ::back, onOpenTask = { go("task:$it") }, newNote = newNote, onNewNote = { newNote = false }, go = notesGo, onGo = { notesGo = null }, bar = false, onPage = { notesPage = it }, onSearch = ::openSearch, onCollection = { openCollection = it }) }
                         "tags" -> TagsScreen(vm, onBack = ::back, notify = notify)

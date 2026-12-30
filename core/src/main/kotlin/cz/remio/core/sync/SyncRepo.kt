@@ -8,6 +8,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.JsonElement
@@ -46,6 +48,9 @@ class SyncRepo(
     val state: StateFlow<SyncState> = _state.asStateFlow()
     val records: Flow<List<Rec>> = store.observeRecords()
     val pending: Flow<Int> = store.observeOutboxSize()
+    private val _lastSync = MutableStateFlow<Long?>(null)
+    /** When everything was last synced (epoch ms), kept across restarts; null until the first sync. */
+    val lastSync: Flow<Long?> = flow { if (_lastSync.value == null) store.meta(META_LAST_SYNC)?.toLongOrNull()?.let { _lastSync.compareAndSet(null, it) }; emitAll(_lastSync) }
 
     /** Applies the edits locally and queues them. Returns once stored, the network is not needed. */
     suspend fun commit(edits: List<Edit>) {
@@ -76,6 +81,7 @@ class SyncRepo(
             val rejected = push()
             pull()
             persistClock() // also what we learned from the server's clock, so a restart does not go back behind it
+            _lastSync.value = System.currentTimeMillis().also { store.setMeta(META_LAST_SYNC, it.toString()) }
             _state.value = if (rejected != null) SyncState.Failed(rejected) else SyncState.Idle
         } catch (e: CancellationException) {
             _state.value = SyncState.Idle
@@ -164,6 +170,7 @@ class SyncRepo(
 
         const val META_CURSOR = "cursor"
         const val META_HLC = "hlc"
+        const val META_LAST_SYNC = "last_sync"
         const val META_HLC_TAG = "hlc_tag"
         const val META_MODULES = "modules"
         /** What this app pulls: the calendar module and links between modules came with D-098 and D-101. */

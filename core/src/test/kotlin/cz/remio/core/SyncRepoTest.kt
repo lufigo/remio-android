@@ -23,6 +23,7 @@ import cz.remio.core.sync.SyncRepo
 import cz.remio.core.sync.SyncState
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonPrimitive
@@ -166,6 +167,22 @@ class SyncRepoTest {
         api.pulls += { page(task("t1", "l1", 3, "server older", "1000.0000.other")) }
         repo.sync()
         assertEquals("local", title())
+    }
+
+    @Test fun lastSyncIsRememberedAcrossRestartsAndOnlyMovesWhenASyncGoesThrough() = runBlocking {
+        val store = MemStore(); val api = FakeApi()
+        assertNull(SyncRepo(store, api, "dev", "u1").lastSync.first())
+        val before = System.currentTimeMillis()
+        api.pulls += { page() }
+        val repo = SyncRepo(store, api, "dev", "u1"); repo.sync()
+        val at = repo.lastSync.first()!!
+        assertTrue(at >= before)
+        api.pushResult = { throw IOException() }
+        val restarted = SyncRepo(store, api, "dev", "u1")
+        restarted.commit(Edit("task", "t1", "l1", mapOf("title" to JsonPrimitive("x"))))
+        restarted.sync()
+        assertEquals(SyncState.Offline, restarted.state.value)
+        assertEquals(at, restarted.lastSync.first())
     }
 
     @Test fun offlineStateAndAuthRequired() = runBlocking {

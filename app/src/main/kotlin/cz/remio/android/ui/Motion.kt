@@ -110,7 +110,9 @@ internal fun moduleOf(dest: String): String = kindOf(dest).takeIf { it == "notes
 
 private fun depth(d: String) = when (kindOf(d)) {
     "home", "search", "settings" -> 0
-    "task", "trash", "tags", "share", "reminders", "account", "event" -> 2
+    "task", "trash", "tags", "share", "reminders", "account", "notepage", "event" -> 2
+    // the calendar's page leads to the synchronization and that one to the CalDAV apps
+    "set" -> when (d) { "set:sync" -> 2; "set:caldav" -> 3; else -> 1 }
     "eventedit", "eventnew" -> 3
     else -> 1
 }
