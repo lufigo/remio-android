@@ -50,9 +50,11 @@ import cz.remio.android.Data
 import cz.remio.android.MainViewModel
 import cz.remio.android.R
 import cz.remio.core.model.RepeatRule
+import cz.remio.core.model.TaskExample
 import cz.remio.core.model.parseSmart
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonPrimitive
+import java.util.Locale
 
 /** The quick entry of the design (Rychlé zadání): a sheet with the typed line, what remio recognised in it, the list and a few switches. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -66,6 +68,7 @@ fun QuickAddSheet(vm: MainViewModel, d: Data, defaultListId: String?, onDismiss:
     var urgent by remember { mutableStateOf(false) }
     var listMenu by remember { mutableStateOf(false) }
     var attachHint by remember { mutableStateOf(false) }
+    val example = remember { TaskExample.next(Locale.getDefault().language) } // another one each time the sheet opens
     val focus = remember { FocusRequester() }
     val list = d.lists.find { it.id == listId }
     val parsed = parseSmart(text, d.today)
@@ -95,7 +98,7 @@ fun QuickAddSheet(vm: MainViewModel, d: Data, defaultListId: String?, onDismiss:
                 cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { submit() }),
                 decorationBox = { inner ->
-                    Box { if (text.isEmpty()) Text(stringResource(R.string.quick_hint), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurfaceVariant); inner() }
+                    Box { if (text.isEmpty()) Text(stringResource(R.string.quick_hint, example), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurfaceVariant); inner() }
                 },
             )
             val rule = parsed.fields["repeat_rule"]?.let { RepeatRule.parse(it) }

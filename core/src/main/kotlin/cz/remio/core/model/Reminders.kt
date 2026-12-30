@@ -49,6 +49,19 @@ fun planReminders(
 }
 
 /**
+ * Urgent reminders already due whose task was completed in [before] and is open again in [after]: their alarm should go on
+ * ringing. Only within [windowMs] after the due time, the same 11 minutes as on Apple; an older one is just overdue.
+ */
+fun reopenedAlarms(
+    before: List<Task>, after: List<Task>, userId: String, zone: ZoneId, nowMs: Long,
+    allDayTime: LocalTime = LocalTime.of(9, 0), windowMs: Long = 11 * 60_000L,
+): List<Reminder> {
+    val done = before.filter { it.completedAt != null }.map { it.id }.toSet()
+    val reopened = after.filter { it.urgent && it.completedAt == null && it.id in done }
+    return planReminders(reopened, userId, zone, nowMs - windowMs, allDayTime).filter { it.kind == ReminderKind.DUE && it.atMillis <= nowMs }
+}
+
+/**
  * What completing or reopening a task writes. A recurring task gets a completion record for the occurrence plus the move to the next
  * date in one batch (SYNC.md), the last occurrence completes the task for real.
  */

@@ -5,6 +5,7 @@ import cz.remio.core.model.RepeatEnd
 import cz.remio.core.model.RepeatRule
 import cz.remio.core.model.Task
 import cz.remio.core.model.planReminders
+import cz.remio.core.model.reopenedAlarms
 import cz.remio.core.model.snoozeEdit
 import cz.remio.core.model.toggleDoneEdits
 import kotlinx.serialization.json.JsonPrimitive
@@ -71,6 +72,25 @@ class RemindersTest {
         assertEquals(JsonPrimitive("2027-07-31"), e[1].fields["remind_date"])
         assertEquals(1, toggleDoneEdits(task(), "me", "2027-07-30").size)
         assertEquals(kotlinx.serialization.json.JsonNull, toggleDoneEdits(task(done = true), "me", "2027-07-30")[0].fields["completed_at"])
+    }
+
+    @Test fun reopeningPlansTheReminderAgain() {
+        assertTrue(plan(task(done = true)).isEmpty())
+        assertEquals(plan(task()), plan(task().copy(completedAt = null)))
+        assertEquals(1, plan(task()).size)
+    }
+
+    @Test fun reopenedUrgentTaskRingsOnWhileItsAlarmWould() {
+        val due = Instant.parse("2027-07-30T10:00:00Z").toEpochMilli() // 12:00 in Prague
+        fun alarms(before: Task, after: Task, now: Long) = reopenedAlarms(listOf(before), listOf(after), "me", prague, now).map { it.key }
+        val open = task(urgent = true, early = 5); val done = task(urgent = true, early = 5, done = true)
+        assertEquals(listOf("t1:due"), alarms(done, open, due + 3 * 60_000))
+        assertTrue(alarms(open, open, due + 3 * 60_000).isEmpty()) // was not completed: its repeats run already
+        assertTrue(alarms(open, done, due + 3 * 60_000).isEmpty())
+        assertTrue(alarms(done, open, due - 60_000).isEmpty()) // still ahead: the plan covers it
+        assertTrue(alarms(done, open, due + 12 * 60_000).isEmpty())
+        assertTrue(alarms(task(done = true), task(), due + 3 * 60_000).isEmpty()) // not urgent: it does not repeat
+        assertTrue(alarms(done, open.copy(assigneeId = "jana"), due + 3 * 60_000).isEmpty())
     }
 
     @Test fun snoozeSetsALaterLocalDateAndTime() {

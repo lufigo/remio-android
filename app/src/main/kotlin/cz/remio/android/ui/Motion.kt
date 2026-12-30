@@ -128,24 +128,34 @@ fun CheckCircle(done: Boolean, color: Color, enabled: Boolean = true, onToggle: 
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     var completing by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     val latest by androidx.compose.runtime.rememberUpdatedState(onToggle)
-    // leaving the screen during the pulse must not lose the tap
-    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { if (completing) latest() } }
+    // tapped, but not completed yet: leaving the screen during the pulse must not lose the tap
+    val unsent = androidx.compose.runtime.remember { booleanArrayOf(false) }
+    fun send() { if (unsent[0]) { unsent[0] = false; latest() } }
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { send() } }
     val shown = done || completing
     val ring = androidx.compose.runtime.remember { androidx.compose.animation.core.Animatable(0f) }
-    val fill by androidx.compose.animation.animateColorAsState(if (shown) color else Color.Transparent, tween(if (motion) Motion.FAST else 0, easing = Motion.EaseOut), label = "fill")
+    val fill by androidx.compose.animation.animateColorAsState(if (shown) color else color.copy(alpha = 0f), tween(if (motion) Motion.FAST else 0, easing = Motion.EaseOut), label = "fill")
     androidx.compose.foundation.layout.Box(
         // a square, not clipped: a clip would cut the corners off the tap area too
         Modifier.size(48.dp)
             .toggleable(
-                shown, androidx.compose.runtime.remember { MutableInteractionSource() }, androidx.compose.material3.ripple(bounded = false, radius = 20.dp),
+                shown, androidx.compose.runtime.remember { MutableInteractionSource() }, androidx.compose.material3.ripple(bounded = false, radius = 20.dp, color = color),
                 enabled = enabled, role = androidx.compose.ui.semantics.Role.Checkbox,
             ) {
                 if (completing) return@toggleable
                 if (done || !motion) { latest(); return@toggleable }
                 completing = true
+                unsent[0] = true
                 view.performHapticFeedback(android.view.HapticFeedbackConstants.CONFIRM)
                 scope.launch { ring.snapTo(0f); ring.animateTo(1f, tween(500, easing = Motion.EaseOut)) }
-                scope.launch { kotlinx.coroutines.delay(700); completing = false; latest() }
+                scope.launch {
+                    kotlinx.coroutines.delay(700)
+                    send()
+                    // the change comes back through the database: until then the check stays, or it would blink off;
+                    // a recurring task never gets done, it only moves on, so the wait has an end
+                    kotlinx.coroutines.delay(400)
+                    completing = false
+                }
             },
         androidx.compose.ui.Alignment.Center,
     ) {

@@ -8,6 +8,7 @@ import cz.remio.android.auth.SessionManager
 import cz.remio.android.buildData
 import cz.remio.core.model.Task
 import cz.remio.core.model.planReminders
+import cz.remio.core.model.reopenedAlarms
 import cz.remio.core.model.toTask
 import cz.remio.core.sync.Entities
 import dagger.hilt.android.AndroidEntryPoint
@@ -47,7 +48,7 @@ class ReminderEngine @Inject constructor(private val session: SessionManager, pr
                     if (a is Auth.LoggedOut && !a.expired) { last = null; scheduler.apply(emptyList()) } // signed out on purpose: no alarms of that account
                     emptyFlow()
                 } else a.repo.records.debounce(1_000).map { recs -> Inputs(buildData(recs, a.userId, a.name).tasks, a.userId, cz.remio.android.buildCalData(recs, a.userId)) }
-            }.collect { last = it; plan() }
+            }.collect { val before = last; last = it; if (before != null) resume(before, it); plan() }
         }
         scope.launch { settings.allDayTime.collect { plan() } }
     }
@@ -55,12 +56,21 @@ class ReminderEngine @Inject constructor(private val session: SessionManager, pr
     /** Re-plans off the main thread: the events expand in cal-core. */
     fun replan() { scope.launch { plan() } }
 
+    /** An urgent task completed by mistake and reopened while its alarm would still ring: completing it stopped the repeats, so they start again. */
+    private fun resume(before: Inputs, now: Inputs) {
+        if (before.user != now.user) return
+        val ms = System.currentTimeMillis()
+        reopenedAlarms(before.tasks, now.tasks, now.user, ZoneId.systemDefault(), ms, allDay())
+            .forEach { scheduler.set(it, ReminderReceiver.REPEAT, triggerAt = ms + ReminderReceiver.REPEAT_MS) }
+    }
+
+    private fun allDay() = runCatching { java.time.LocalTime.parse(settings.allDayTime.value) }.getOrDefault(java.time.LocalTime.of(9, 0))
+
     private suspend fun plan() = planning.withLock {
         val x = last ?: return@withLock
-        val allDay = runCatching { java.time.LocalTime.parse(settings.allDayTime.value) }.getOrDefault(java.time.LocalTime.of(9, 0))
         val zone = ZoneId.systemDefault(); val now = System.currentTimeMillis()
         val events = runCatching { cz.remio.core.calendar.planEventReminders(x.cal.events, x.cal.calMap, x.cal.alarms, now, zone, invited = x.cal.invited) }.getOrDefault(emptyList())
-        scheduler.apply(planReminders(x.tasks, x.user, zone, now, allDayTime = allDay) + events)
+        scheduler.apply(planReminders(x.tasks, x.user, zone, now, allDayTime = allDay()) + events)
     }
 }
 

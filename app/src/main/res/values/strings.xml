@@ -139,7 +139,6 @@
     <string name="trash_tasks">%1$d tasks</string>
     <string name="restore">Restore</string>
     <string name="load_older">Load older completed</string>
-    <string name="task_hint_smart">Add a task, e.g. tomorrow at 9 call mum #family</string>
     <string name="search">Search</string>
     <string name="search_hint">Search tasks, notes and events…</string>
     <string name="scope_open">Open</string>
@@ -215,7 +214,7 @@
     <plurals name="every_n_weeks"><item quantity="one">Every %d week</item><item quantity="other">Every %d weeks</item></plurals>
     <plurals name="every_n_months"><item quantity="one">Every %d month</item><item quantity="other">Every %d months</item></plurals>
     <plurals name="every_n_years"><item quantity="one">Every %d year</item><item quantity="other">Every %d years</item></plurals>
-    <string name="quick_hint">e.g. call the dentist tomorrow at 9 #health !!</string>
+    <string name="quick_hint">e.g. %1$s</string>
     <string name="recognized">Recognized</string>
     <string name="add">Add</string>
     <string name="attach_later">Add the attachment in the task detail.</string>

@@ -139,7 +139,6 @@
     <string name="trash_tasks">%1$d úkolů</string>
     <string name="restore">Obnovit</string>
     <string name="load_older">Načíst starší vyřízené</string>
-    <string name="task_hint_smart">Přidat úkol, třeba zítra v 9 zavolat mámě #rodina</string>
     <string name="search">Hledat</string>
     <string name="search_hint">Hledat v úkolech, poznámkách a událostech…</string>
     <string name="scope_open">Otevřené</string>
@@ -215,7 +214,7 @@
     <plurals name="every_n_weeks"><item quantity="one">Každý %d. týden</item><item quantity="few">Každé %d týdny</item><item quantity="many">Každých %d týdnů</item><item quantity="other">Každých %d týdnů</item></plurals>
     <plurals name="every_n_months"><item quantity="one">Každý %d. měsíc</item><item quantity="few">Každé %d měsíce</item><item quantity="many">Každých %d měsíců</item><item quantity="other">Každých %d měsíců</item></plurals>
     <plurals name="every_n_years"><item quantity="one">Každý %d. rok</item><item quantity="few">Každé %d roky</item><item quantity="many">Každých %d let</item><item quantity="other">Každých %d let</item></plurals>
-    <string name="quick_hint">např. zavolat zubaři zítra v 9 #zdraví !!</string>
+    <string name="quick_hint">např. %1$s</string>
     <string name="recognized">Rozpoznáno</string>
     <string name="add">Přidat</string>
     <string name="attach_later">Přílohu přidáš v detailu úkolu.</string>
